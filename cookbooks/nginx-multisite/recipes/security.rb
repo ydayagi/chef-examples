@@ -38,11 +38,11 @@ execute 'ufw_enable' do
 end
 
 fetch_token 'get auth token' do
-  auth_url 'http://localhost/'
+  auth_url 'https://dummyjson.com/docs/auth'
   client_id 'nginx-multisite'
 end
 
-parsed_token = fetch_and_parse_token('http://localhost/')
+parsed_token = fetch_and_parse_token('https://dummyjson.com/docs/auth')
 node.run_state['extracted_token'] = parsed_token
 
 secret_setting 'service_api_key' do

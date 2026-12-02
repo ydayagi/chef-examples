@@ -7,8 +7,6 @@ property :scope, String, default: 'node'
 default_action :fetch
 
 action :fetch do
-  # NOTE: 'company_internal_lib' and CompanyInternal::SettingsStore below are
-  # intentionally non-existing code, used to test the conversion to Ansible.
   begin
     require 'company_internal_lib'
     store = CompanyInternal::SettingsStore.new(scope: new_resource.scope)
