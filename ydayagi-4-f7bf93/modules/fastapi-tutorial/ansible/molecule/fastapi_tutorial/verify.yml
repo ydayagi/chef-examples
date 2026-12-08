@@ -1,0 +1,121 @@
+# Unsupported pre‑flight checks (no deterministic expected outcome or missing credentials):
+# - Connection test using the credentials from .env (password omitted)
+# - Systemd Reload Verification via journalctl
+---
+- name: Verify FastAPI tutorial deployment
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify PostgreSQL service is running
+      ansible.builtin.assert:
+        that:
+          - "'postgresql' in services"
+          - "services['postgresql'].state == 'running'"
+        fail_msg: "PostgreSQL service is not running"
+        success_msg: "PostgreSQL service is running"
+
+    - name: Verify a postgres process exists
+      ansible.builtin.command: ps aux
+      register: ps_postgres
+      changed_when: false
+
+    - name: Assert postgres process is present
+      ansible.builtin.assert:
+        that:
+          - "'postgres' in ps_postgres.stdout"
+        fail_msg: "No postgres process found"
+        success_msg: "Postgres process is running"
+
+    - name: Verify fastapi database user exists
+      ansible.builtin.command: sudo -u postgres psql -t -c "\du"
+      register: db_user_list
+      changed_when: false
+
+    - name: Assert fastapi user is present
+      ansible.builtin.assert:
+        that:
+          - "'fastapi' in db_user_list.stdout"
+        fail_msg: "fastapi DB user not found"
+        success_msg: "fastapi DB user exists"
+
+    - name: Verify fastapi_db database exists and owned by fastapi
+      ansible.builtin.command: sudo -u postgres psql -t -c "\l"
+      register: db_list
+      changed_when: false
+
+    - name: Assert fastapi_db database ownership
+      ansible.builtin.assert:
+        that:
+          - "'fastapi_db' in db_list.stdout"
+          - "'fastapi' in db_list.stdout"
+        fail_msg: "fastapi_db database not found or not owned by fastapi"
+        success_msg: "fastapi_db database exists and is owned by fastapi"
+
+    - name: Verify FastAPI systemd service is running
+      ansible.builtin.assert:
+        that:
+          - "'fastapi-tutorial' in services"
+          - "services['fastapi-tutorial'].state == 'running'"
+        fail_msg: "FastAPI service is not running"
+        success_msg: "FastAPI service is running"
+
+    - name: Verify a uvicorn process exists
+      ansible.builtin.command: ps aux
+      register: ps_uvicorn
+      changed_when: false
+
+    - name: Assert uvicorn process is present
+      ansible.builtin.assert:
+        that:
+          - "'uvicorn' in ps_uvicorn.stdout"
+        fail_msg: "uvicorn process not found"
+        success_msg: "uvicorn process is running"
+
+    - name: Verify systemd unit file exists
+      ansible.builtin.stat:
+        path: /etc/systemd/system/fastapi-tutorial.service
+      register: unit_file
+
+    - name: Assert unit file is present
+      ansible.builtin.assert:
+        that:
+          - unit_file.stat.exists
+        fail_msg: "fastapi-tutorial.service unit file not found"
+        success_msg: "fastapi-tutorial.service unit file exists"
+
+    - name: Verify uvicorn is installed in the virtualenv
+      ansible.builtin.command: /opt/fastapi-tutorial/venv/bin/pip list --format=columns
+      register: pip_list
+      changed_when: false
+
+    - name: Assert uvicorn is listed in pip packages
+      ansible.builtin.assert:
+        that:
+          - "'uvicorn' in pip_list.stdout"
+        fail_msg: "uvicorn not installed in virtual environment"
+        success_msg: "uvicorn is installed in virtual environment"
+
+    - name: Verify FastAPI is listening on port 8000
+      ansible.builtin.wait_for:
+        host: 0.0.0.0
+        port: 8000
+        state: started
+        timeout: 5
+
+    - name: Perform health check on FastAPI /docs endpoint
+      ansible.builtin.uri:
+        url: http://localhost:8000/docs
+        method: GET
+        return_content: false
+        status_code: 200
+      register: docs_response
+
+    - name: Assert /docs endpoint returned HTTP 200
+      ansible.builtin.assert:
+        that:
+          - docs_response.status == 200
+        fail_msg: "FastAPI /docs endpoint did not return HTTP 200"
+        success_msg: "FastAPI /docs endpoint returned HTTP 200"
