@@ -1,0 +1,62 @@
+---
+- name: Deploy init.d script for Redis instances (initd)  # noqa: L039,R114 - redis_job_control and dest path from role vars
+  ansible.builtin.template:
+    src: redis.init.j2
+    dest: /etc/init.d/redis{{ item_config['name'] | default(item_config['port']) }}
+    mode: "0755"
+    owner: root
+    group: root
+  when: redis_job_control == 'initd'
+  loop: "{{ cache_redis_servers | default([]) }}"
+  loop_control:
+    loop_var: item_config
+
+- name: Deploy upstart job for Redis instances (upstart)  # noqa: L039,R114 - redis_job_control and dest path from role vars
+  ansible.builtin.template:
+    src: redis.upstart.conf.j2
+    dest: /etc/init/redis{{ item_config['name'] | default(item_config['port']) }}.conf
+    mode: "0644"
+    owner: "{{ item_config['user'] }}"
+    group: "{{ item_config['group'] }}"
+  when: redis_job_control == 'upstart'
+  loop: "{{ cache_redis_servers | default([]) }}"
+  loop_control:
+    loop_var: item_config
+
+- name: Deploy rc.init script for Redis instances (rcinit)  # noqa: L039,R114 - redis_job_control and dest path from role vars
+  ansible.builtin.template:
+    src: redis.rcinit.j2
+    dest: /usr/local/etc/rc.d/redis{{ item_config['name'] | default(item_config['port']) }}
+    mode: "0755"
+    owner: "{{ item_config['user'] }}"
+    group: "{{ item_config['group'] }}"
+  when: redis_job_control == 'rcinit'
+  loop: "{{ cache_redis_servers | default([]) }}"
+  loop_control:
+    loop_var: item_config
+
+- name: Deploy systemd tmpfiles config for Redis instances (systemd)  # noqa: L039,R114 - redis_job_control and dest path from role vars
+  ansible.builtin.copy:
+    content: "d {{ item_config['piddir'] }} 0755 {{ item_config['user'] }} {{ item_config['group'] }} "
+    dest: /etc/tmpfiles.d/redis@{{ item_config['name'] | default(item_config['port']) }}.conf
+    mode: "0644"
+    owner: root
+    group: root
+    backup: true
+  when: redis_job_control == 'systemd'
+  loop: "{{ cache_redis_servers | default([]) }}"
+  loop_control:
+    loop_var: item_config
+
+- name: Deploy systemd service unit for Redis instances (systemd)  # noqa: L039,R114 - redis_job_control and dest path from role vars
+  ansible.builtin.template:
+    src: redis@.service.j2
+    dest: /lib/systemd/system/redis@{{ item_config['name'] | default(item_config['port']) }}.service
+    mode: "0644"
+    owner: root
+    group: root
+  when: redis_job_control == 'systemd'
+  loop: "{{ cache_redis_servers | default([]) }}"
+  loop_control:
+    loop_var: item_config
+  notify: Reload systemd daemon

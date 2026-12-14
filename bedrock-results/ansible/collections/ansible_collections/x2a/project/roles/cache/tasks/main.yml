@@ -1,0 +1,87 @@
+---
+- name: Install Memcached package
+  ansible.builtin.package:
+    name: memcached
+    state: present
+
+- name: Ensure Memcached service is started and enabled
+  ansible.builtin.service:
+    name: memcached
+    state: started
+    enabled: true
+
+- name: Install Redis package
+  ansible.builtin.package:
+    name: redis-server
+    state: present
+
+- name: Ensure redis group exists
+  ansible.builtin.group:
+    name: redis
+    state: present
+
+- name: Ensure redis user exists
+  ansible.builtin.user:
+    name: redis
+    group: redis
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+    state: present  # noqa: L044 - explicit state for clarity
+
+- name: Ensure Redis configuration directory exists
+  ansible.builtin.file:
+    path: /etc/redis
+    state: directory
+    mode: "0755"
+    owner: redis
+    group: redis
+
+- name: Create Redis log directory
+  ansible.builtin.file:
+    path: /var/log/redis
+    state: directory
+    mode: "0755"
+    owner: redis
+    group: redis
+
+- name: Include Redis configuration and service tasks
+  ansible.builtin.import_tasks: configure.yml
+
+- name: Deploy Redis configuration for each server
+  ansible.builtin.template:
+    src: redis.conf.j2
+    dest: /etc/redis/{{ item_cache['port'] }}.conf
+    mode: "0644"
+    backup: true
+  loop: "{{ cache_redis_servers | default([]) }}"
+  loop_control:
+    loop_var: item_cache
+  vars:
+    name: "{{ item_cache['name'] | default('redis') }}"  # noqa: var-naming - name used in template
+    port: "{{ item_cache['port'] }}"  # noqa: var-naming - port used in template
+    requirepass: "{{ item_cache['requirepass'] | default('') }}"
+  # noqa: R114 - dest path derived from role defaults
+
+- name: Enable Redis service instance for each server
+  ansible.builtin.systemd:
+    name: redis@{{ item_cache['port'] }}.service
+    enabled: true
+    state: started
+  loop: "{{ cache_redis_servers | default([]) }}"
+  loop_control:
+    loop_var: item_cache
+
+- name: Apply Redis configuration fixes (remove unwanted lines)
+  ansible.builtin.shell:  # noqa: R101,R114,command-instead-of-module,no-changed-when - using sed for in-place edits
+    cmd: |
+      sed -i '/^replica-serve-stale-data/d' /etc/redis/{{ item_fix['port'] }}.conf
+      sed -i '/^replica-read-only/d' /etc/redis/{{ item_fix['port'] }}.conf
+      sed -i '/^repl-ping-replica-period/d' /etc/redis/{{ item_fix['port'] }}.conf
+      sed -i '/^client-output-buffer-limit/d' /etc/redis/{{ item_fix['port'] }}.conf
+      sed -i '/^replica-priority/d' /etc/redis/{{ item_fix['port'] }}.conf
+  loop: "{{ cache_redis_servers | default([]) }}"
+  loop_control:
+    loop_var: item_fix
+  # noqa: L046 - using shell for multiple sed commands is acceptable in this context
+

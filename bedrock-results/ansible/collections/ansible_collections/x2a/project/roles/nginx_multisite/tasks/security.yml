@@ -1,0 +1,110 @@
+---
+- name: Install security packages
+  ansible.builtin.package:
+    name:
+      - fail2ban
+      - ufw
+    state: present
+  when:
+    - security_fail2ban_enabled or security_ufw_enabled
+
+- name: Ensure fail2ban service is enabled and started
+  ansible.builtin.service:
+    name: fail2ban
+    enabled: true
+    state: started
+  when: security_fail2ban_enabled | bool
+
+- name: Deploy failbban jail configuration
+  ansible.builtin.template:
+    src: fail2ban.jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    mode: "0644"
+    backup: true
+  notify: Restart fail2ban
+  when: security_fail2ban_enabled | bool
+
+- name: Set UFW default deny policy
+  ansible.builtin.command:
+    cmd: ufw --force default deny
+  when:
+    - security_ufw_enabled
+    - "'Default: deny' not in (lookup('ansible.builtin.shell', 'ufw status'))"
+  args:
+    warn: false
+  changed_when: false
+
+- name: Allow SSH through UFW
+  ansible.builtin.command:
+    cmd: ufw allow ssh
+  when:
+    - security_ufw_enabled
+    - "'22/tcp' not in (lookup('ansible.builtin.shell', 'ufw status'))"
+  args:
+    warn: false
+  changed_when: false
+
+- name: Allow HTTP through UFW
+  ansible.builtin.command:
+    cmd: ufw allow http
+  when:
+    - security_ufw_enabled
+    - "'80/tcp' not in (lookup('ansible.builtin.shell', 'ufw status'))"
+  args:
+    warn: false
+  changed_when: false
+
+- name: Allow HTTPS through UFW
+  ansible.builtin.command:
+    cmd: ufw allow https
+  when:
+    - security_ufw_enabled
+    - "'443/tcp' not in (lookup('ansible.builtin.shell', 'ufw status'))"
+  args:
+    warn: false
+  changed_when: false
+
+- name: Enable UFW firewall
+  ansible.builtin.command:
+    cmd: ufw --force enable
+  when:
+    - security_ufw_enabled
+    - "'Status: active' not in (lookup('ansible.builtin.shell', 'ufw status'))"
+  args:
+    warn: false
+  changed_when: false
+
+- name: Deploy sysctl security configuration
+  ansible.builtin.template:
+    src: sysctl-security.conf.j2
+    dest: /etc/sysctl.d/99-security.conf
+    mode: "0644"
+    backup: true
+  notify: Reload sysctl
+
+# Ensure OpenSSH server is present for SSH hardening
+- name: Install OpenSSH server if SSH hardening is enabled
+  ansible.builtin.package:
+    name: openssh-server
+    state: present
+  when: security_ssh_disable_root | bool or not security_ssh_password_auth | bool
+
+- name: Disable root SSH login
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: ^#?PermitRootLogin
+    line: PermitRootLogin no
+    state: present
+    backup: true
+  when: security_ssh_disable_root | bool
+  notify: Restart ssh
+
+- name: Disable SSH password authentication
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: ^#?PasswordAuthentication
+    line: PasswordAuthentication no
+    state: present
+    backup: true
+  when: not security_ssh_password_auth | bool
+  notify: Restart ssh

@@ -1,0 +1,116 @@
+---
+# Unsupported checks:
+# - diff of /etc/pam.d/sudo against source file (cannot reference source file in container)
+
+- name: Verify cache services and configuration
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify memcached service is running
+      ansible.builtin.assert:
+        that:
+          - "'memcached' in services"
+          - "services['memcached'].state == 'running'"
+        fail_msg: "Memcached service is not running"
+        success_msg: "Memcached service is running"
+
+    - name: Verify memcached process exists
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - memcached
+      register: memcached_ps
+      changed_when: false
+      failed_when: memcached_ps.rc != 0
+
+    - name: Verify memcached listening on port 11211
+      ansible.builtin.command:
+        argv:
+          - ss
+          - -tlnp
+      register: ss_output_memcached
+      changed_when: false
+      failed_when: "'11211' not in ss_output_memcached.stdout"
+
+    - name: Verify Redis instances are running
+      ansible.builtin.assert:
+        that:
+          - "'redis@' + item_redis['key'] in services"
+          - "services['redis@' + item_redis['key']].state == 'running'"
+        fail_msg: "Redis service {{ item_redis['key'] }} is not running"
+        success_msg: "Redis service {{ item_redis['key'] }} is running"
+      loop: "{{ redis_instances | dict2items }}"
+      loop_control:
+        loop_var: item_redis
+
+    - name: Verify Redis process exists for each instance
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - "redis-server.*{{ item_redis['key'] }}"
+      register: redis_process
+      changed_when: false
+      failed_when: redis_process.rc != 0
+      loop: "{{ redis_instances | dict2items }}"
+      loop_control:
+        loop_var: item_redis
+
+    - name: Verify Redis listening on port 6379
+      ansible.builtin.command:
+        argv:
+          - ss
+          - -tlnp
+      register: ss_output_redis
+      changed_when: false
+      failed_when: "'6379' not in ss_output_redis.stdout"
+
+    - name: Verify Redis configuration contains essential directives
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "^port|^bind|^maxmemory"
+          - /etc/redis/redis.conf
+      register: redis_conf_grep
+      changed_when: false
+      failed_when: redis_conf_grep.rc != 0
+
+    - name: Verify /var/log/redis directory exists with mode 0755
+      ansible.builtin.stat:
+        path: /var/log/redis
+      register: redis_log_dir
+
+    - name: Assert /var/log/redis directory properties
+      ansible.builtin.assert:
+        that:
+          - redis_log_dir.stat.isdir
+          - "redis_log_dir.stat.mode == '0755'"
+        fail_msg: "/var/log/redis directory is missing or has incorrect permissions"
+        success_msg: "/var/log/redis directory exists with mode 0755"
+
+    - name: Verify redis group exists
+      ansible.builtin.command:
+        argv:
+          - getent
+          - group
+          - redis
+      register: redis_group
+      changed_when: false
+      failed_when: redis_group.rc != 0
+
+    - name: Verify /etc/pam.d/sudo file exists
+      ansible.builtin.stat:
+        path: /etc/pam.d/sudo
+      register: sudo_file
+
+    - name: Assert /etc/pam.d/sudo file presence
+      ansible.builtin.assert:
+        that:
+          - sudo_file.stat.isfile
+        fail_msg: "/etc/pam.d/sudo file is missing"
+        success_msg: "/etc/pam.d/sudo file is present"

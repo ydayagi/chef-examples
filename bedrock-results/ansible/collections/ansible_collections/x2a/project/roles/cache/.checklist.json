@@ -1,0 +1,181 @@
+{
+  "module_name": "cache",
+  "items": [
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/run_cache.yml",
+      "status": "complete",
+      "description": "Deployment entry point for the migrated role",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/molecule/requirements.yml",
+      "status": "complete",
+      "description": "Test-only Podman collection dependency",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/molecule/README.md",
+      "status": "complete",
+      "description": "Developer instructions for running Molecule",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/molecule/cache/molecule.yml",
+      "status": "complete",
+      "description": "Ansible-native Molecule scenario configuration",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/molecule/cache/inventory/hosts.yml",
+      "status": "complete",
+      "description": "Disposable Podman target inventory",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/molecule/cache/create.yml",
+      "status": "complete",
+      "description": "Create and inspect disposable Podman targets",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/molecule/cache/destroy.yml",
+      "status": "complete",
+      "description": "Remove disposable Podman targets",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/molecule/cache/prepare.yml",
+      "status": "complete",
+      "description": "Bootstrap Python on the disposable Linux target",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/molecule/cache/converge.yml",
+      "status": "complete",
+      "description": "Run the deployment playbook under test",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "molecule",
+      "source_path": "N/A",
+      "target_path": "ansible/molecule/cache/verify.yml",
+      "status": "complete",
+      "description": "Verify migrated behavior against the source plan",
+      "notes": "Generated and statically validated; runtime execution is pending."
+    },
+    {
+      "category": "structure",
+      "source_path": "cookbooks/cache/metadata.rb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/meta/main.yml",
+      "status": "complete",
+      "description": "Role metadata generated from metadata.rb",
+      "notes": "Converted Chef metadata.rb to Ansible meta/main.yml"
+    },
+    {
+      "category": "structure",
+      "source_path": "N/A",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/handlers/main.yml",
+      "status": "complete",
+      "description": "Handlers placeholder",
+      "notes": "Created handlers file with systemd daemon_reload"
+    },
+    {
+      "category": "structure",
+      "source_path": "N/A",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/meta/argument_specs.yml",
+      "status": "complete",
+      "description": "Argument specs placeholder",
+      "notes": "Generated argument specs from defaults"
+    },
+    {
+      "category": "attributes",
+      "source_path": "cookbooks/cache/attributes/default.rb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/defaults/main.yml",
+      "status": "complete",
+      "description": "Convert memcached attributes to defaults",
+      "notes": "Generated with placeholder defaults as attributes source missing."
+    },
+    {
+      "category": "recipes",
+      "source_path": "cookbooks/cache/recipes/default.rb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/main.yml",
+      "status": "complete",
+      "description": "Convert default recipe to Ansible tasks",
+      "notes": "Converted recipe to Ansible tasks"
+    },
+    {
+      "category": "templates",
+      "source_path": "cookbooks/cache/templates/default/redis.conf.erb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.conf.j2",
+      "status": "complete",
+      "description": "Redis configuration template",
+      "notes": "Converted ERB to Jinja2"
+    },
+    {
+      "category": "templates",
+      "source_path": "cookbooks/cache/templates/default/redis.init.erb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.init.j2",
+      "status": "complete",
+      "description": "Redis init script template",
+      "notes": "Converted ERB to Jinja2"
+    },
+    {
+      "category": "templates",
+      "source_path": "cookbooks/cache/templates/default/redis.rcinit.erb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.rcinit.j2",
+      "status": "complete",
+      "description": "Redis rcinit template",
+      "notes": "Converted ERB to Jinja2"
+    },
+    {
+      "category": "templates",
+      "source_path": "cookbooks/cache/templates/default/redis.upstart.conf.erb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.upstart.conf.j2",
+      "status": "complete",
+      "description": "Redis upstart conf template",
+      "notes": "Converted ERB to Jinja2"
+    },
+    {
+      "category": "recipes",
+      "source_path": "cookbooks/cache/providers/configure.rb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/configure.yml",
+      "status": "complete",
+      "description": "Convert configure provider to Ansible tasks",
+      "notes": "Converted provider to Ansible tasks"
+    },
+    {
+      "category": "templates",
+      "source_path": "cookbooks/cache/templates/default/redis@.service.erb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis@.service.j2",
+      "status": "complete",
+      "description": "Redis systemd unit template",
+      "notes": "Converted ERB to Jinja2"
+    },
+    {
+      "category": "structure",
+      "source_path": "N/A",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/meta/main.yml",
+      "status": "complete",
+      "description": "Created standard meta/main.yml",
+      "notes": ""
+    }
+  ]
+}

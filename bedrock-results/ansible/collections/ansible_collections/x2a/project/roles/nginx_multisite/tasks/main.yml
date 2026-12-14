@@ -1,0 +1,3 @@
+---
+- name: Include default task list
+  ansible.builtin.import_tasks: default.yml

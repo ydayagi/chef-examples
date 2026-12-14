@@ -1,0 +1,58 @@
+---
+- name: Ensure www-data group exists
+  ansible.builtin.group:
+    name: www-data
+    state: present
+
+- name: Ensure www-data user exists
+  ansible.builtin.user:
+    name: www-data
+    group: www-data
+    system: true
+    create_home: false
+    state: present
+
+- name: Install Nginx package
+  ansible.builtin.package:
+    name:
+      - nginx
+    state: present
+
+- name: Deploy Nginx main configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    mode: "0644"
+    backup: true
+  notify: Reload nginx
+
+- name: Deploy Nginx security configuration
+  ansible.builtin.template:
+    src: security.conf.j2
+    dest: /etc/nginx/conf.d/security.conf
+    mode: "0644"
+    backup: true
+  notify: Reload nginx
+
+- name: Create site document root directories  # noqa: R114 - path from role defaults
+  ansible.builtin.file:
+    path: "{{ item_site['value']['document_root'] }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+  loop: "{{ nginx_sites | dict2items }}"
+  loop_control:
+    loop_var: item_site
+
+- name: Deploy default index.html for each site  # noqa: R114 - path from role defaults
+  ansible.builtin.copy:
+    content: "Welcome to {{ item_site['key'] }}"
+    dest: "{{ item_site['value']['document_root'] }}/index.html"
+    owner: www-data
+    group: www-data
+    mode: "0644"
+    backup: true
+  loop: "{{ nginx_sites | dict2items }}"
+  loop_control:
+    loop_var: item_site

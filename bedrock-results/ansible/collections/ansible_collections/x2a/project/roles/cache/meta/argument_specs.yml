@@ -1,0 +1,17 @@
+---
+argument_specs:
+  main:
+    short_description: Cache role – installs and configures Memcached and Redis
+    description:
+      - Installs Memcached, configures Redis instances, creates log directories, and manages services.
+    options:
+      cache_redis_servers:
+        description: List of Redis server configurations.
+        type: list
+        default: []
+        elements: dict
+      redis_job_control:
+        description: Init system to use for Redis (initd, upstart, rcinit, systemd).
+        type: str
+        choices: [initd, upstart, rcinit, systemd]
+        default: systemd

@@ -1,0 +1,203 @@
+# unsupported: sysctl security settings verification (no explicit expected values)
+---
+- name: Verify nginx-multisite deployment
+  hosts: all
+  gather_facts: false
+  vars:
+    sites:
+      - test.cluster.local
+      - ci.cluster.local
+      - status.cluster.local
+  tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Ensure nginx service is running
+      ansible.builtin.assert:
+        that:
+          - "'nginx' in ansible_facts.services"
+          - "ansible_facts.services['nginx'].state == 'running'"
+        fail_msg: "nginx service is not running"
+        success_msg: "nginx service is running"
+
+    - name: Verify nginx is listening on ports 80 and 443
+      ansible.builtin.command:
+        argv:
+          - ss
+          - -tlnp
+      register: ss_output
+      changed_when: false
+      failed_when: ss_output.rc != 0
+
+    - name: Assert nginx listening ports
+      ansible.builtin.assert:
+        that:
+          - "'nginx' in ss_output.stdout"
+          - "':80' in ss_output.stdout"
+          - "':443' in ss_output.stdout"
+        fail_msg: "nginx not listening on required ports"
+        success_msg: "nginx listening on ports 80 and 443"
+
+    - name: Check HTTP connectivity for each site
+      ansible.builtin.uri:
+        url: "http://{{ item_nginx_multisite }}"
+        method: HEAD
+        return_content: false
+        status_code: 200
+      loop: "{{ sites }}"
+      loop_control:
+        loop_var: item_nginx_multisite
+      register: http_results
+      changed_when: false
+
+    - name: Assert HTTP response status is 200 for each site
+      ansible.builtin.assert:
+        that:
+          - "item_nginx_multisite['status'] == 200"
+        loop: "{{ http_results.results }}"
+        loop_control:
+          loop_var: item_nginx_multisite
+        fail_msg: "HTTP check failed for {{ item_nginx_multisite['url'] }}"
+        success_msg: "HTTP check passed for {{ item_nginx_multisite['url'] }}"
+
+    - name: Check HTTPS connectivity for each site (ignore self‑signed certs)
+      ansible.builtin.uri:
+        url: "https://{{ item_nginx_multisite }}"
+        method: HEAD
+        validate_certs: false
+        return_content: false
+        status_code: 200
+      loop: "{{ sites }}"
+      loop_control:
+        loop_var: item_nginx_multisite
+      register: https_results
+      changed_when: false
+
+    - name: Assert HTTPS response status is 200 for each site
+      ansible.builtin.assert:
+        that:
+          - "item_nginx_multisite['status'] == 200"
+        loop: "{{ https_results.results }}"
+        loop_control:
+          loop_var: item_nginx_multisite
+        fail_msg: "HTTPS check failed for {{ item_nginx_multisite['url'] }}"
+        success_msg: "HTTPS check passed for {{ item_nginx_multisite['url'] }}"
+
+    - name: Verify site index.html files exist
+      ansible.builtin.stat:
+        path: "/opt/server/{{ item_nginx_multisite.split('.')[0] }}/index.html"
+      loop: "{{ sites }}"
+      loop_control:
+        loop_var: item_nginx_multisite
+      register: index_stats
+      changed_when: false
+
+    - name: Assert index.html present for each site
+      ansible.builtin.assert:
+        that:
+          - "item_nginx_multisite['stat'].exists"
+        loop: "{{ index_stats.results }}"
+        loop_control:
+          loop_var: item_nginx_multisite
+        fail_msg: "Missing index.html for {{ item_nginx_multisite['item'] }}"
+        success_msg: "index.html exists for {{ item_nginx_multisite['item'] }}"
+
+    - name: Verify SSL certificate files exist for each site
+      ansible.builtin.stat:
+        path: "/etc/ssl/certs/{{ item_nginx_multisite }}.crt"
+      loop: "{{ sites }}"
+      loop_control:
+        loop_var: item_nginx_multisite
+      register: cert_stats
+      changed_when: false
+
+    - name: Assert SSL certificate exists for each site
+      ansible.builtin.assert:
+        that:
+          - "item_nginx_multisite['stat'].exists"
+        loop: "{{ cert_stats.results }}"
+        loop_control:
+          loop_var: item_nginx_multisite
+        fail_msg: "Missing SSL certificate {{ item_nginx_multisite['item'] }}.crt"
+        success_msg: "SSL certificate {{ item_nginx_multisite['item'] }}.crt exists"
+
+    - name: Verify SSL key files exist for each site
+      ansible.builtin.stat:
+        path: "/etc/ssl/private/{{ item_nginx_multisite }}.key"
+      loop: "{{ sites }}"
+      loop_control:
+        loop_var: item_nginx_multisite
+      register: key_stats
+      changed_when: false
+
+    - name: Assert SSL key exists for each site
+      ansible.builtin.assert:
+        that:
+          - "item_nginx_multisite['stat'].exists"
+        loop: "{{ key_stats.results }}"
+        loop_control:
+          loop_var: item_nginx_multisite
+        fail_msg: "Missing SSL key {{ item_nginx_multisite['item'] }}.key"
+        success_msg: "SSL key {{ item_nginx_multisite['item'] }}.key exists"
+
+    - name: Ensure fail2ban service is running
+      ansible.builtin.assert:
+        that:
+          - "'fail2ban' in ansible_facts.services"
+          - "ansible_facts.services['fail2ban'].state == 'running'"
+        fail_msg: "fail2ban service is not running"
+        success_msg: "fail2ban service is running"
+
+    - name: Verify fail2ban-client reports status
+      ansible.builtin.command:
+        argv:
+          - fail2ban-client
+          - status
+      register: f2b_status
+      changed_when: false
+      failed_when: f2b_status.rc != 0
+
+    - name: Assert fail2ban-client status successful
+      ansible.builtin.assert:
+        that:
+          - "f2b_status.rc == 0"
+        fail_msg: "fail2ban-client status command failed"
+        success_msg: "fail2ban-client reports status"
+
+    - name: Check UFW firewall status
+      ansible.builtin.command:
+        argv:
+          - ufw
+          - status
+          - verbose
+      register: ufw_status
+      changed_when: false
+      failed_when: ufw_status.rc != 0
+
+    - name: Assert UFW is active and required rules exist
+      ansible.builtin.assert:
+        that:
+          - "'Status: active' in ufw_status.stdout"
+          - "'22/tcp' in ufw_status.stdout"
+          - "'80/tcp' in ufw_status.stdout"
+          - "'443/tcp' in ufw_status.stdout"
+        fail_msg: "UFW firewall not active or missing required rules"
+        success_msg: "UFW firewall active with required rules"
+
+    - name: Verify SSH hardening settings present
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "PermitRootLogin|PasswordAuthentication"
+          - /etc/ssh/sshd_config
+      register: ssh_hardening
+      changed_when: false
+      failed_when: ssh_hardening.rc != 0
+
+    - name: Assert SSH hardening configuration lines exist
+      ansible.builtin.assert:
+        that:
+          - "ssh_hardening.rc == 0"
+        fail_msg: "SSH hardening settings not found in sshd_config"
+        success_msg: "SSH hardening settings verified"

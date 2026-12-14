@@ -1,0 +1,51 @@
+---
+argument_specs:
+  main:
+    short_description: Configure Nginx multi-site web server with security hardening
+    description:
+      - Installs and configures Nginx with multiple HTTPS sites, sets up fail2ban, UFW firewall, SSH hardening, sysctl security settings, and generates 
+        self‑signed SSL certificates.
+    options:
+      nginx_sites:
+        type: dict
+        required: true
+        description: Mapping of site names to configuration dictionaries.
+        options:
+          document_root:
+            type: str
+            required: true
+            description: Path to the site's document root.
+          ssl_enabled:
+            type: bool
+            required: true
+            description: Whether SSL is enabled for the site.
+      nginx_ssl_certificate_path:
+        type: str
+        required: true
+        default: /etc/ssl/certs
+        description: Directory where SSL certificates are stored.
+      nginx_ssl_private_key_path:
+        type: str
+        required: true
+        default: /etc/ssl/private
+        description: Directory where SSL private keys are stored.
+      security_fail2ban_enabled:
+        type: bool
+        required: true
+        default: true
+        description: Enable fail2ban service and configuration.
+      security_ufw_enabled:
+        type: bool
+        required: true
+        default: true
+        description: Enable UFW firewall rules.
+      security_ssh_disable_root:
+        type: bool
+        required: true
+        default: true
+        description: Disable SSH root login.
+      security_ssh_password_auth:
+        type: bool
+        required: true
+        default: false
+        description: Disable SSH password authentication.

@@ -1,0 +1,63 @@
+---
+# Unsupported pre-flight checks: systemd unit status, process user check, PostgreSQL connectivity, systemd daemon reload, log inspection
+
+- name: Verify FastAPI tutorial deployment
+  hosts: all
+  gather_facts: false
+  tasks:
+    # -------------------------------------------------
+    # 2. FastAPI service health
+    # -------------------------------------------------
+    - name: Check FastAPI root endpoint returns HTTP 200
+      ansible.builtin.uri:
+        url: http://localhost:8000/
+        method: GET
+        return_content: false
+        status_code: 200
+      register: fastapi_root_response
+
+    - name: Assert FastAPI endpoint returned status 200
+      ansible.builtin.assert:
+        that:
+          - fastapi_root_response.status == 200
+        fail_msg: "FastAPI root endpoint did not return HTTP 200"
+        success_msg: "FastAPI root endpoint returned HTTP 200"
+
+    # -------------------------------------------------
+    # 4. Verify .env content
+    # -------------------------------------------------
+    - name: Ensure .env file contains expected keys
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "PROJECT_NAME|API_VERSION|DATABASE_URL"
+          - /opt/fastapi-tutorial/.env
+      register: env_grep_result
+      changed_when: false
+
+    - name: Assert .env contains required configuration lines
+      ansible.builtin.assert:
+        that:
+          - env_grep_result.rc == 0
+        fail_msg: ".env file missing required configuration lines"
+        success_msg: ".env file contains required configuration lines"
+
+    # -------------------------------------------------
+    # 7. Port listening verification
+    # -------------------------------------------------
+    - name: Gather listening sockets
+      ansible.builtin.command:
+        argv:
+          - ss
+          - -tlnp
+      register: ss_output
+      changed_when: false
+
+    - name: Assert FastAPI (8000) and PostgreSQL (5432) ports are listening
+      ansible.builtin.assert:
+        that:
+          - "' :8000' in ss_output.stdout or ':8000' in ss_output.stdout"
+          - "' :5432' in ss_output.stdout or ':5432' in ss_output.stdout"
+        fail_msg: "Expected listening sockets for ports 8000 and 5432 not found"
+        success_msg: "Ports 8000 and 5432 are listening as expected"

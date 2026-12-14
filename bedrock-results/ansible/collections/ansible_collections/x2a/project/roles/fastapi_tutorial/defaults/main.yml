@@ -1,0 +1,11 @@
+---
+fastapi_tutorial_postgresql_username: fastapi
+fastapi_tutorial_postgresql_password: "{{ postgresql_password }}"
+fastapi_tutorial_secure_logging: true
+fastapi_tutorial_project_name: FastAPI Tutorial
+fastapi_tutorial_api_version: 1.0.0
+fastapi_tutorial_database_name: fastapi_db
+fastapi_tutorial_app_path: /opt/fastapi-tutorial
+fastapi_tutorial_venv_path: /opt/fastapi-tutorial/venv
+fastapi_tutorial_service_user: root
+fastapi_tutorial_port: 8000
