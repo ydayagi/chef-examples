@@ -94,7 +94,7 @@
       "source_path": "N/A",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/handlers/main.yml",
       "status": "complete",
-      "description": "Role handlers file",
+      "description": "Handler definitions",
       "notes": ""
     },
     {
@@ -102,7 +102,7 @@
       "source_path": "defaults/main.yml",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/meta/argument_specs.yml",
       "status": "complete",
-      "description": "Argument specs generated after defaults",
+      "description": "Argument specs generated from defaults",
       "notes": ""
     },
     {
@@ -118,7 +118,7 @@
       "source_path": "cookbooks/nginx-multisite/templates/default/fail2ban.jail.local.erb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/templates/fail2ban.jail.local.j2",
       "status": "complete",
-      "description": "Fail2ban jail local template",
+      "description": "Fail2Ban jail config template",
       "notes": ""
     },
     {
@@ -158,7 +158,7 @@
       "source_path": "cookbooks/nginx-multisite/recipes/default.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/tasks/default.yml",
       "status": "complete",
-      "description": "Main recipe tasks",
+      "description": "Default recipe tasks",
       "notes": ""
     },
     {
@@ -166,7 +166,7 @@
       "source_path": "cookbooks/nginx-multisite/recipes/security.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/tasks/security.yml",
       "status": "complete",
-      "description": "Security configuration tasks",
+      "description": "Security recipe tasks",
       "notes": ""
     },
     {
@@ -174,7 +174,7 @@
       "source_path": "cookbooks/nginx-multisite/recipes/nginx.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/tasks/nginx.yml",
       "status": "complete",
-      "description": "Nginx installation and configuration tasks",
+      "description": "Nginx setup tasks",
       "notes": ""
     },
     {
@@ -191,30 +191,6 @@
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/tasks/sites.yml",
       "status": "complete",
       "description": "Site configuration tasks",
-      "notes": ""
-    },
-    {
-      "category": "files",
-      "source_path": "cookbooks/nginx-multisite/files/default/ci/index.html",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/files/ci/index.html",
-      "status": "complete",
-      "description": "Static index page for CI site",
-      "notes": ""
-    },
-    {
-      "category": "files",
-      "source_path": "cookbooks/nginx-multisite/files/default/test/index.html",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/files/test/index.html",
-      "status": "complete",
-      "description": "Static index page for test site",
-      "notes": ""
-    },
-    {
-      "category": "files",
-      "source_path": "cookbooks/nginx-multisite/files/default/status/index.html",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/files/status/index.html",
-      "status": "complete",
-      "description": "Static index page for status site",
       "notes": ""
     }
   ]

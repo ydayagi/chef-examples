@@ -1,0 +1,137 @@
+# Unsupported checks (none) – all pre-flight checks have explicit expectations.
+---
+- name: Verify fastapi_tutorial deployment
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert postgresql service is present, enabled, and running
+      ansible.builtin.assert:
+        that:
+          - "'postgresql.service' in services"
+          - services['postgresql.service'].state == 'running'
+          - services['postgresql.service'].enabled
+        fail_msg: "postgresql service is not enabled and running"
+
+    - name: Assert fastapi-tutorial service is present, enabled, and running
+      ansible.builtin.assert:
+        that:
+          - "'fastapi-tutorial.service' in services"
+          - services['fastapi-tutorial.service'].state == 'running'
+          - services['fastapi-tutorial.service'].enabled
+        fail_msg: "fastapi-tutorial service is not enabled and running"
+
+    - name: Check uvicorn process count
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -f
+          - uvicorn
+      register: uvicorn_ps
+      changed_when: false
+
+    - name: Assert exactly one uvicorn process is running
+      ansible.builtin.assert:
+        that:
+          - uvicorn_ps.stdout_lines | length == 1
+        fail_msg: "Expected exactly one uvicorn process, found {{ uvicorn_ps.stdout_lines | length }}"
+
+    - name: Verify FastAPI port 8000 is listening
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 8000
+        state: started
+        timeout: 5
+
+    - name: Verify PostgreSQL port 5432 is listening
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 5432
+        state: started
+        timeout: 5
+
+    - name: Check FastAPI health endpoint returns 200
+      ansible.builtin.uri:
+        url: http://localhost:8000/health
+        method: GET
+        return_content: false
+        status_code: 200
+        validate_certs: false
+      register: health_check
+
+    - name: Assert health endpoint HTTP 200
+      ansible.builtin.assert:
+        that:
+          - health_check.status == 200
+        fail_msg: "Health endpoint did not return 200, got {{ health_check.status }}"
+
+    - name: Verify database connectivity
+      ansible.builtin.command:
+        argv:
+          - psql
+          - -U
+          - fastapi
+          - -h
+          - localhost
+          - -d
+          - fastapi_db
+          - -c
+          - "SELECT version();"
+        env:
+          PGPASSWORD: "fastapi_password"
+      register: db_connect
+      changed_when: false
+
+    - name: Assert DB connectivity succeeded
+      ansible.builtin.assert:
+        that:
+          - db_connect.rc == 0
+        fail_msg: "Failed to connect to PostgreSQL database"
+
+    - name: Verify .env file contains required keys
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "PROJECT_NAME|API_VERSION|DATABASE_URL"
+          - /opt/fastapi-tutorial/.env
+      register: env_grep
+      changed_when: false
+
+    - name: Assert .env contains required entries
+      ansible.builtin.assert:
+        that:
+          - env_grep.rc == 0
+        fail_msg: ".env file missing required entries"
+
+    - name: Verify systemd unit file syntax
+      ansible.builtin.command:
+        argv:
+          - systemd-analyze
+          - verify
+          - /etc/systemd/system/fastapi-tutorial.service
+      register: unit_verify
+      changed_when: false
+
+    - name: Assert systemd unit syntax is valid
+      ansible.builtin.assert:
+        that:
+          - unit_verify.rc == 0
+        fail_msg: "systemd unit file syntax verification failed"
+
+    - name: Verify virtualenv Python executable runs
+      ansible.builtin.command:
+        argv:
+          - /opt/fastapi-tutorial/venv/bin/python
+          - -c
+          - "import sys; print('Python', sys.version)"
+      register: venv_python
+      changed_when: false
+
+    - name: Assert virtualenv Python execution succeeded
+      ansible.builtin.assert:
+        that:
+          - venv_python.rc == 0
+        fail_msg: "Virtualenv Python executable failed"

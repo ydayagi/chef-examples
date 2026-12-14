@@ -19,11 +19,11 @@
       "scm_info": {
         "scm": "git",
         "remote": "https://github.com/ydayagi/chef-examples.git",
-        "revision": "6bc8933e0167c4ecb0a076bc93f77b1135b40554",
+        "revision": "7f76d100446e980f7343babdd4a7e5799c848222",
         "working_tree_clean": false,
         "published": true,
         "synchronized_remote_branches": [
-          "origin/flpath4738"
+          "origin/flpath4738-bedrock"
         ]
       },
       "source_options": {
@@ -39,11 +39,11 @@
       "scm_info": {
         "scm": "git",
         "remote": "https://github.com/ydayagi/chef-examples.git",
-        "revision": "6bc8933e0167c4ecb0a076bc93f77b1135b40554",
+        "revision": "7f76d100446e980f7343babdd4a7e5799c848222",
         "working_tree_clean": false,
         "published": true,
         "synchronized_remote_branches": [
-          "origin/flpath4738"
+          "origin/flpath4738-bedrock"
         ]
       },
       "source_options": {
@@ -81,11 +81,11 @@
       "scm_info": {
         "scm": "git",
         "remote": "https://github.com/ydayagi/chef-examples.git",
-        "revision": "6bc8933e0167c4ecb0a076bc93f77b1135b40554",
+        "revision": "7f76d100446e980f7343babdd4a7e5799c848222",
         "working_tree_clean": false,
         "published": true,
         "synchronized_remote_branches": [
-          "origin/flpath4738"
+          "origin/flpath4738-bedrock"
         ]
       },
       "source_options": {

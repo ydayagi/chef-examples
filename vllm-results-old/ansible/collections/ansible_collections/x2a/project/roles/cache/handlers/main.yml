@@ -1,0 +1,10 @@
+---
+- name: Restart memcached
+  ansible.builtin.service:
+    name: memcached
+    state: restarted
+
+- name: Restart redis  # noqa: L039 - redis_service_name has default fallback
+  ansible.builtin.service:
+    name: "{{ redis_service_name | default('redis') }}"
+    state: restarted

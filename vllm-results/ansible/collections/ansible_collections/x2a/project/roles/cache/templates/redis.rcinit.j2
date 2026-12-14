@@ -29,9 +29,9 @@ pidfile="{{ piddir }}/redis_{{ name }}.pid"
 
 # read configuration and set defaults
 load_rc_config "$name"
-: {{ "redis{{ name }}_enable=\"NO\"" }}
-: {{ "redis_user=\"{{ user }}\"" }}
-: {{ "redis_config=\"{{ configdir }}/{{ name }}.conf\"" }}
+: ${redis{{ name }}_enable="NO"}
+: ${redis_user="{{ user }}"}
+: ${redis_config="{{ configdir }}/{{ name }}.conf"}
 
 command_args="${redis_config}"
 required_files="${redis_config}"

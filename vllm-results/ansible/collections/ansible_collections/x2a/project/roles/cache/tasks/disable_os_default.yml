@@ -1,15 +1,11 @@
 ---
-- name: Set default Redis service name for Debian
-  ansible.builtin.set_fact:
-    redis_default_service_name: redis-server
-  when: ansible_facts['os_family'] == "Debian"
+- name: Load OS family variables for Redis default service name
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+  when: ansible_facts['os_family'] is defined
+  ignore_errors: true # noqa: ignore-errors - OS family file may be missing, safe to ignore
 
-- name: Set default Redis service name for RHEL/Fedora
-  ansible.builtin.set_fact:
-    redis_default_service_name: redis
-  when: ansible_facts['os_family'] in ["RedHat", "Fedora"]
-
-- name: Stop and disable OS default Redis service
+- name: Stop and disable default OS Redis service # noqa: L039 - variable defined by include_vars and guarded by when
   ansible.builtin.service:
     name: "{{ redis_default_service_name }}"
     state: stopped

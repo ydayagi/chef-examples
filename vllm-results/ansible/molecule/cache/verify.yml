@@ -1,90 +1,124 @@
-# Unsupported checks: Redis connectivity test with password, exact requirepass value verification, SELinux context checks.
-- name: Verify cache services and configuration
+---
+# Unsupported checks (no explicit expected outcome):
+# - tail -f /var/log/memcached/memcached.log
+# - tail -f /var/log/redis/redis-6379.log
+
+- name: Verify cache services
   hosts: all
-  gather_facts: true
+  become: true
+  vars:
+    # Placeholder for the Redis password used in verification. Replace with the actual password.
+    redis_password: "REPLACE_ME"
   tasks:
+    # Memcached service should be running
     - name: Gather service facts
       ansible.builtin.service_facts:
 
-    - name: Verify memcached service is running
+    - name: Assert memcached service is running
       ansible.builtin.assert:
         that:
           - "'memcached' in services"
-          - services['memcached'].state == 'running'
-        fail_msg: "memcached service is not running"
+          - "services['memcached'].state == 'running'"
+        fail_msg: "Memcached service is not running"
+        success_msg: "Memcached service is running"
 
-    - name: Check Memcached listening on port 11211
-      ansible.builtin.shell:
-        cmd: |
-          set -o pipefail
-          netstat -tulpn | grep ':11211' || ss -tlnp | grep ':11211'
-        executable: /bin/bash
-      register: memcached_port_check
+    # Memcached port 11211 should be listening
+    - name: Verify Memcached TCP port is open
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 11211
+        state: started
+        timeout: 5
+
+    # Memcached stats should contain a pid line
+    - name: Get Memcached stats
+      ansible.builtin.command:
+        argv:
+          - sh
+          - -c
+          - "echo stats | nc 127.0.0.1 11211"
+      register: memcached_stats
       changed_when: false
-      failed_when: memcached_port_check.rc != 0
 
-    - name: Verify memcached process is running
-      ansible.builtin.shell:
-        cmd: |
-          set -o pipefail
-          ps aux | grep memcached | grep -v grep
-        executable: /bin/bash
-      register: memcached_process
-      changed_when: false
-      failed_when: memcached_process.rc != 0
-
-    - name: Verify Redis service is running (systemd or init)
+    - name: Assert Memcached stats contain pid
       ansible.builtin.assert:
         that:
-          - "('redis@6379' in services and services['redis@6379'].state == 'running') or ('redis6379' in services and services['redis6379'].state == 'running')"
-        fail_msg: "Redis service is not running"
+          - "'pid' in memcached_stats.stdout"
+        fail_msg: "Memcached stats do not contain a pid entry"
+        success_msg: "Memcached stats contain pid"
 
-    - name: Check Redis listening on port 6379
-      ansible.builtin.shell:
-        cmd: |
-          set -o pipefail
-          netstat -tulpn | grep ':6379' || ss -tlnp | grep ':6379'
-        executable: /bin/bash
-      register: redis_port_check
-      changed_when: false
-      failed_when: redis_port_check.rc != 0
-
-    - name: Verify Redis config contains port and requirepass lines
-      ansible.builtin.shell:
-        cmd: |
-          set -o pipefail
-          grep -E '^port|^requirepass' /etc/redis/6379.conf
-        executable: /bin/bash
-      register: redis_conf_grep
-      changed_when: false
-      failed_when: redis_conf_grep.rc != 0
-
-    - name: Gather stats for log directories
-      ansible.builtin.stat:
-        path: "{{ item }}"
-      loop:
-        - /var/log/memcached
-        - /var/log/redis
-      loop_control:
-        loop_var: item_log_dir
-      register: log_dirs
-
-    - name: Assert log directories exist and are directories
+    # Redis service should be running (systemd instance)
+    - name: Assert redis@6379 service is running
       ansible.builtin.assert:
         that:
-          - item_log_dir.stat.exists
-          - item_log_dir.stat.isdir
-        loop: "{{ log_dirs.results }}"
-        loop_control:
-          loop_var: item_log_dir
+          - "'redis@6379' in services"
+          - "services['redis@6379'].state == 'running'"
+        fail_msg: "Redis service redis@6379 is not running"
+        success_msg: "Redis service redis@6379 is running"
 
-    - name: Check /etc/pam.d/sudo file exists
-      ansible.builtin.stat:
-        path: /etc/pam.d/sudo
-      register: pam_sudo
+    # Redis port 6379 should be listening
+    - name: Verify Redis TCP port is open
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 6379
+        state: started
+        timeout: 5
 
-    - name: Assert /etc/pam.d/sudo exists
+    # Redis password authentication should succeed (PING)
+    - name: Ping Redis with password
+      ansible.builtin.command:
+        argv:
+          - redis-cli
+          - -p
+          - "6379"
+          - -a
+          - "{{ redis_password }}"
+          - ping
+      register: redis_ping
+      changed_when: false
+      no_log: true
+
+    - name: Assert Redis authentication succeeded
       ansible.builtin.assert:
         that:
-          - pam_sudo.stat.exists
-        fail_msg: "/etc/pam.d/sudo does not exist"
+          - "redis_ping.stdout == 'PONG'"
+        fail_msg: "Redis PING with password did not return PONG"
+        success_msg: "Redis responded with PONG"
+
+    # redis.conf should contain requirepass and port directives
+    - name: Check requirepass or port lines present in redis config
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "^requirepass|^port"
+          - /etc/redis/6379.conf
+      register: redis_conf_requirepass_port
+      changed_when: false
+      failed_when: false
+
+    - name: Assert requirepass or port lines exist
+      ansible.builtin.assert:
+        that:
+          - "redis_conf_requirepass_port.rc == 0"
+        fail_msg: "redis.conf does not contain requirepass or port directives"
+        success_msg: "redis.conf contains requirepass or port directives"
+
+    # Unwanted directives should be absent from redis.conf
+    - name: Search for unwanted directives in redis config
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "replica-serve-stale-data|replica-read-only|repl-ping-replica-period|client-output-buffer-limit|replica-priority"
+          - /etc/redis/6379.conf
+      register: redis_unwanted
+      changed_when: false
+      failed_when: false
+
+    - name: Assert unwanted directives are not present
+      ansible.builtin.assert:
+        that:
+          - "redis_unwanted.rc != 0"
+        fail_msg: "Unwanted directives found in redis.conf"
+        success_msg: "Unwanted directives correctly absent from redis.conf"

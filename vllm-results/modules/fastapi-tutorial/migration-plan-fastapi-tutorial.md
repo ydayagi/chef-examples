@@ -4,154 +4,190 @@ source-path: cookbooks/fastapi-tutorial
 
 # Migration Plan: fastapi-tutorial
 
-**TLDR**: The *fastapi-tutorial* cookbook deploys a FastAPI application (systemd service on port 8000) backed by a local PostgreSQL database (`fastapi_db`). It installs required system packages, creates a Python virtual environment, installs Python dependencies, creates the DB user/database, writes an `.env` file with database credentials (hard‑coded), and starts the application via systemd.
+**TLDR**: This cookbook deploys a single‑instance FastAPI web application (listening on port 8000) together with a local PostgreSQL server and a dedicated database/user. It installs required system packages, creates a Python virtual environment, clones the tutorial source from GitHub, writes a `.env` file and a systemd service unit, then enables and starts both PostgreSQL and the FastAPI service.
 
 ## Service Type and Instances
 
-**Service Type**: Application Server (FastAPI) with PostgreSQL Database
+**Service Type**: Web Application (FastAPI) with an accompanying PostgreSQL database.
 
 **Configured Instances**:
-- **FastAPI Application**: Runs the FastAPI tutorial app.
-  - Location/Path: `/opt/fastapi-tutorial`
-  - Port/Socket: `8000` (TCP)
-  - Key Config: Systemd unit `fastapi-tutorial.service` (env PATH to virtualenv, ExecStart uses `uvicorn`), virtual environment at `/opt/fastapi-tutorial/venv`.
-
-- **PostgreSQL Database**: Local PostgreSQL server.
-  - Location/Path: default PostgreSQL data directory (e.g., `/var/lib/postgresql/...`)
-  - Port/Socket: `5432` (TCP)
-  - Key Config: Database `fastapi_db` owned by user `fastapi`; connection string stored in `.env` as `postgresql://fastapi:<REDACTED>@localhost/fastapi_db`.
+- **FastAPI application**: systemd service `fastapi-tutorial.service` listening on **port 8000**.  
+  - Location/Path: `/opt/fastapi-tutorial` (application source)  
+  - Key Config: uses virtual environment at `/opt/fastapi-tutorial/venv`; reads configuration from `/opt/fastapi-tutorial/.env`.
+- **PostgreSQL server**: service `postgresql` listening on **port 5432**.  
+  - Location/Path: default PostgreSQL data directory (e.g., `/var/lib/postgresql/12/main`)  
+  - Key Config: default PostgreSQL configuration.
+- **Database user**: `fastapi` (created by the cookbook).  
+  - Purpose: owner of the application database.
+- **Database**: `fastapi_db` owned by user `fastapi`.  
+  - Purpose: stores FastAPI application data.
 
 ## File Structure
 
 **MANDATORY: Preserve this section from the original plan.**
 ```
-Recipes:
+**Recipes:**
 cookbooks/fastapi-tutorial/recipes/default.rb
 
-Providers:
-*None used.*
+**Providers:**
+*(none)*
 
-Templates:
-*None (both `.env` and systemd unit are created via `file` resources with inline content).*
+**Templates:**
+*(none – file resources embed content directly in the recipe)*
 
-Attributes:
-*None defined in this cookbook.*
+**Attributes:**
+*(none)*
 
-Files:
-*None (no static files deployed via `cookbook_file` or `remote_file`).*
+**Files:**
+*(none – no static files are deployed via `cookbook_file` or `remote_file`)*
 ```
 
 ## Module Explanation
 
-The cookbook executes resources in the following order (see `cookbooks/fastapi-tutorial/recipes/default.rb`):
+The cookbook performs operations in this order:
 
-1. **package** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-   - Installs `python3`, `python3-pip`, `python3-venv`, `git`, `postgresql`, `postgresql-contrib`, `libpq-dev`.
+1. **Package Installation** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+   - Installs the following packages:
+     - `python3`
+     - `python3-pip`
+     - `python3-venv`
+     - `git`
+     - `postgresql`
+     - `postgresql-contrib`
+     - `libpq-dev`
 
-2. **directory** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-   - Creates `/opt/fastapi-tutorial` (owner `root`, mode `0755`, recursive).
+2. **Application Directory** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+   - Creates directory `/opt/fastapi-tutorial` with mode `0755`, owned by `root:root`, recursive.
 
-3. **git** `cookbooks/fastapi-tutorial/recipes/default.rb`:
+3. **Git Clone** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
    - Clones `https://github.com/dibanez/fastapi_tutorial.git` (branch `main`) into `/opt/fastapi-tutorial`.
 
-4. **execute (create_venv)** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-   - Runs `python3 -m venv /opt/fastapi-tutorial/venv` to create the virtual environment.
+4. **Python Virtual Environment** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+   - Executes `python3 -m venv /opt/fastapi-tutorial/venv` (guarded by `creates`).
 
-5. **execute (install_dependencies)** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-   - Executes `/opt/fastapi-tutorial/venv/bin/pip install -r /opt/fastapi-tutorial/requirements.txt` to install Python packages.
+5. **Python Dependencies** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+   - Runs `/opt/fastapi-tutorial/venv/bin/pip install -r /opt/fastapi-tutorial/requirements.txt` with working directory `/opt/fastapi-tutorial`.
 
-6. **service (postgresql)** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-   - Enables and starts the PostgreSQL service.
+6. **PostgreSQL Service** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+   - Enables and starts the `postgresql` service.
 
-7. **execute (create_db_user)** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-   - Runs three `psql` commands (as `postgres` user) to:
-     - Create user `fastapi` with a hard‑coded password.
+7. **Database & User Creation** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+   - Executes three SQL commands (via a HEREDOC) to:
+     - Create user `fastapi` with password `fastapi_password`.
      - Create database `fastapi_db` owned by `fastapi`.
-     - Grant all privileges on the database to `fastapi`.
+     - Grant all privileges on `fastapi_db` to `fastapi`.
+   - Each command is idempotent (`|| true`).
 
-8. **file (.env)** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-   - Writes `/opt/fastapi-tutorial/.env` containing non‑secret project metadata and the `DATABASE_URL` with the hard‑coded password (value omitted).
+8. **Environment File** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+   - Creates file `/opt/fastapi-tutorial/.env` with content:
+     ```
+     PROJECT_NAME="FastAPI Tutorial"
+     API_VERSION=1.0.0
+     DATABASE_URL=postgresql://fastapi:fastapi_password@localhost/fastapi_db
+     ```
+   - Mode `0644`, owned by `root:root`.
 
-9. **file (systemd unit)** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-   - Creates `/etc/systemd/system/fastapi-tutorial.service` with unit definition, environment path, and `ExecStart` for `uvicorn`.
+9. **Systemd Service Unit** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+   - Creates file `/etc/systemd/system/fastapi-tutorial.service` with content:
+     ```
+     [Unit]
+     Description=FastAPI Tutorial Service
+     After=network.target postgresql.service
 
-10. **execute (systemd_reload)** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-    - Runs `systemctl daemon-reload` (triggered by the file resource).
+     [Service]
+     Type=simple
+     User=root
+     WorkingDirectory=/opt/fastapi-tutorial
+     Environment="PATH=/opt/fastapi-tutorial/venv/bin"
+     ExecStart=/opt/fastapi-tutorial/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+     Restart=always
 
-11. **service (fastapi-tutorial)** `cookbooks/fastapi-tutorial/recipes/default.rb`:
-    - Enables and starts the FastAPI application via systemd.
+     [Install]
+     WantedBy=multi-user.target
+     ```
+   - Mode `0644`, owned by `root:root`.
+   - Notifies `execute[systemd_reload]` immediately.
+
+10. **Systemd Daemon Reload** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+    - Executes `systemctl daemon-reload` (action `:nothing`, triggered by the file resource above).
+
+11. **FastAPI Service Enable & Start** (`cookbooks/fastapi-tutorial/recipes/default.rb`):
+    - Enables and starts the `fastapi-tutorial` systemd service.
+
+**Resource Summary**  
+- Packages: 7  
+- Directory: 1  
+- Git: 1  
+- Execute: 4 (`create_venv`, `install_dependencies`, `create_db_user`, `systemd_reload`)  
+- Service: 2 (`postgresql`, `fastapi-tutorial`)  
+- File: 2 (`.env`, systemd unit)
 
 ## Dependencies
 
-- **External cookbook dependencies**: None declared.
-- **System package dependencies**: `python3`, `python3-pip`, `python3-venv`, `git`, `postgresql`, `postgresql-contrib`, `libpq-dev`.
-- **Service dependencies**: PostgreSQL must be running before the FastAPI service starts (`After=postgresql.service` in the systemd unit).
+- **External cookbook dependencies**: None  
+- **System package dependencies**: `python3`, `python3-pip`, `python3-venv`, `git`, `postgresql`, `postgresql-contrib`, `libpq-dev`  
+- **Service dependencies**: `postgresql` must be running before the FastAPI service starts (enforced by `After=postgresql.service` in the systemd unit).
 
 ## Credentials
 
-**Detection Summary**: 1 credential detected across 2 locations.
+**Detection Summary**: 1 credential detected across 2 files.
 
 **Source**:
-  - **Provider**: None (hard‑coded in recipe)
+  - **Provider**: None detected
   - **URL**: N/A
   - **Path**: N/A
 
-### PostgreSQL user password for `fastapi`
-- **Variable(s)**: `fastapi_password` (hard‑coded string)
-- **Inputs**: Used in `execute[create_db_user]` command and embedded in the `DATABASE_URL` written to `.env`.
+### FastAPI DB password
+- **Variable(s)**: `fastapi_password` (hard‑coded placeholder)
+- **Inputs**: Used in SQL commands within `execute[create_db_user]` and embedded in the `.env` file as part of `DATABASE_URL`.
 - **Source file(s)**: `cookbooks/fastapi-tutorial/recipes/default.rb`
-- **Current storage**: Plaintext hard‑coded within the recipe and duplicated in the generated `.env` file.
-- **Usage context**: Creation of the `fastapi` database user and provision of DB connection details for the FastAPI application. No encryption, vault, or external secret manager is employed.
+- **Current storage**: Hardcoded plain text in the recipe.
+- **Usage context**: Creation of PostgreSQL user `fastapi` and construction of the database connection string for the FastAPI application.
 
 ## Checks for the Migration
 
 **Files to verify**:
 - `/opt/fastapi-tutorial/.env`
 - `/etc/systemd/system/fastapi-tutorial.service`
-- `/opt/fastapi-tutorial/venv/` (virtual environment)
-- PostgreSQL data directory (e.g., `/var/lib/postgresql/...`)
+- `/opt/fastapi-tutorial/venv/` (virtualenv directory)
+- `/opt/fastapi-tutorial/requirements.txt` (pulled from repo)
+- PostgreSQL data directory (default, e.g., `/var/lib/postgresql/12/main`)
 
 **Service endpoints to check**:
-- PostgreSQL – TCP port `5432` on `localhost`.
-- FastAPI – TCP port `8000` on `0.0.0.0`.
+- **FastAPI** – TCP **8000** (listening on all interfaces)
+- **PostgreSQL** – TCP **5432** (default)
 
 **Templates rendered**:
-- None (inline `file` resources are used instead of ERB templates).
+- `.env` file – rendered once.
+- `fastapi-tutorial.service` – rendered once.
 
-## Pre‑flight Checks:
+## Pre‑flight checks:
 ```bash
-# ----- PostgreSQL (Database) -----
+# Verify systemd units are present and enabled
 systemctl status postgresql
-ps aux | grep postgres
-
-# Verify the fastapi user exists
-sudo -u postgres psql -c "\du" | grep fastapi
-
-# Verify the fastapi_db database exists and is owned by fastapi
-sudo -u postgres psql -c "\l" | grep fastapi_db
-
-# Connection test using the credentials from .env (password omitted)
-# Replace <REDACTED> with the actual password when performing the test
-PGPASSWORD=<REDACTED> psql -h localhost -U fastapi -d fastapi_db -c "SELECT version();"
-
-# ----- FastAPI Application -----
 systemctl status fastapi-tutorial
-ps aux | grep uvicorn
 
-# Verify systemd unit file is loaded
-systemctl cat fastapi-tutorial.service
+# Verify FastAPI process is running (should be a single uvicorn process)
+ps -ef | grep uvicorn | grep -v grep
 
-# Verify the virtualenv exists and uvicorn is installed
-/opt/fastapi-tutorial/venv/bin/pip list | grep uvicorn
+# Verify listening sockets
+ss -tlnp | grep ':8000'   # FastAPI
+ss -tlnp | grep ':5432'   # PostgreSQL
 
-# Verify the application is listening on port 8000
-netstat -tulpn | grep :8000
-ss -tlnp | grep 8000
-lsof -i :8000
+# Test HTTP endpoint
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8000/health
+# Expected: 200 (or adjust if a different health endpoint exists)
 
-# Basic health check (FastAPI default /docs endpoint)
-curl -I http://localhost:8000/docs | head -n 1   # Expected: HTTP/1.1 200 OK
+# Verify DB connectivity using the credentials from .env
+export PGPASSWORD='fastapi_password'
+psql -U fastapi -h localhost -d fastapi_db -c "SELECT version();"
 
-# ----- Systemd Reload Verification -----
-journalctl -u systemd -b | grep "Daemon reloaded"
+# Verify environment file content
+grep -E 'PROJECT_NAME|API_VERSION|DATABASE_URL' /opt/fastapi-tutorial/.env
+
+# Verify systemd unit file syntax
+systemd-analyze verify /etc/systemd/system/fastapi-tutorial.service
+
+# Verify virtual environment activation
+/opt/fastapi-tutorial/venv/bin/python -c "import sys; print('Python', sys.version)"
 ```

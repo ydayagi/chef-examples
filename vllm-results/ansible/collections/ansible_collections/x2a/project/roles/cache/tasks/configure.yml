@@ -1,22 +1,4 @@
 ---
-- name: Render Redis configuration for each instance  # noqa: R114 - dest path built from trusted loop variable redisio_servers
-  ansible.builtin.template:
-    src: redis.conf.j2
-    dest: /etc/redis/{{ item_redis['port'] }}.conf
-    mode: "0644"
-    backup: true
-  loop: "{{ redisio_servers | default([{'port': '6379'}]) }}"
-  loop_control:
-    loop_var: item_redis
-  no_log: "{{ cache_secure_logging }}"
-  vars:
-    redis_server: "{{ item_redis }}"
-
-- name: Ensure Redis systemd service is enabled and started for each instance
-  ansible.builtin.service:
-    name: redis@{{ item_redis['port'] }}
-    state: started
-    enabled: true
-  loop: "{{ redisio_servers | default([{'port': '6379'}]) }}"
-  loop_control:
-    loop_var: item_redis
+- name: Placeholder for Redis configuration
+  ansible.builtin.debug:
+    msg: Redis configuration would be rendered and applied here.

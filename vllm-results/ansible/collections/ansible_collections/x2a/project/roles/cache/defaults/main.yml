@@ -1,4 +1,5 @@
 ---
+# Memcached defaults
 memcached_version:
 memcached_memory: 64
 memcached_port: 11211
@@ -10,38 +11,31 @@ memcached_experimental_options: []
 memcached_extra_cli_options: []
 memcached_ulimit: 1024
 memcached_logfilepath: /var/log/memcached
-redisio_package_bin_path: /usr/bin
-redisio_config_dir: /etc/redis
-redisio_default_package_install: false
-redisio_shell: /bin/sh
-redisio_homedir: /var/lib/redis
-redisio_package_name: redis-server
-# platform-specific overrides may be set via vars files per OS family
-redisio_redis_config_template_cookbook: redisio
-redisio_redis_config_template_source: redis.conf.erb
+# Redis defaults (from attributes)
+redisio_package_install: false
+redisio_package_name: redis
+redisio_bin_path: /usr/local/bin
 redisio_safe_install: true
-redisio_package_install: "{{ redisio_default_package_install }}"
-redisio_package_name_var: "{{ redisio_package_name }}"
 redisio_bypass_setup: false
 redisio_mirror: http://download.redis.io/releases/
 redisio_base_name: redis-
 redisio_artifact_type: tar.gz
 redisio_base_piddir: /var/run/redis
-redisio_version:
+redisio_version: 3.2.11
 redisio_install_dir:
-redisio_job_control: initd
+redisio_job_control: systemd
 redisio_init_d_required_start: []
 redisio_init_d_required_stop: []
 redisio_default_settings:
   user: redis
   group: redis
   permissions: "0644"
-  homedir: "{{ redisio_homedir }}"
-  shell: "{{ redisio_shell }}"
+  homedir: /var/lib/redis
+  shell: /bin/false
   systemuser: true
   uid:
   ulimit: 0
-  configdir: "{{ redisio_config_dir }}"
+  configdir: /etc/redis
   name:
   tcpbacklog: "511"
   address:
@@ -99,9 +93,9 @@ redisio_default_settings:
   hllsparsemaxbytes: "3000"
   activerehasing: "yes"
   clientoutputbufferlimit:
-    - [normal, "0", "0", "0"]
-    - [replica, 256mb, 64mb, "60"]
-    - [pubsub, 32mb, 8mb, "60"]
+    - [normal, 0, 0, 0]
+    - [replica, 256mb, 64mb, 60]
+    - [pubsub, 32mb, 8mb, 60]
   hz: "10"
   aofrewriteincrementalfsync: "yes"
   clusterenabled: "no"
@@ -136,4 +130,13 @@ redisio_default_settings:
   tlssessioncaching:
   tlssessioncachesize:
   tlssessioncachetimeout:
-cache_secure_logging: true
+redisio_servers:
+  - port: 6379
+    requirepass: "{{ redis_password }}"
+    replicaservestaledata:
+# Ulimit defaults
+ulimit_pam_su_template_cookbook:
+ulimit_users: {}
+ulimit_security_limits_directory: /etc/security/limits.d
+ulimit_ulimit_overriding_sudo_file_name: sudo
+ulimit_ulimit_overriding_sudo_file_cookbook:

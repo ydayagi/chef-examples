@@ -12,7 +12,7 @@ ansible:
     backend: ansible-playbook
     args:
       ansible_playbook:
-      - --inventory=${MOLECULE_SCENARIO_DIRECTORY}/inventory/
+        - --inventory=${MOLECULE_SCENARIO_DIRECTORY}/inventory/
   env:
     ANSIBLE_COLLECTIONS_PATH: ${MOLECULE_PROJECT_DIRECTORY}/collections
   playbooks:
@@ -23,11 +23,11 @@ ansible:
     destroy: destroy.yml
 scenario:
   test_sequence:
-  - dependency
-  - destroy
-  - create
-  - prepare
-  - converge
-  - idempotence
-  - verify
-  - destroy
+    - dependency
+    - destroy
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - destroy

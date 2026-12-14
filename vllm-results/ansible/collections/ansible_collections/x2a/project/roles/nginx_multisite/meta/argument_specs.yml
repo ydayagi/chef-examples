@@ -3,9 +3,9 @@ argument_specs:
   main:
     short_description: Migrated to modern Ansible
     description:
-      - Role to install and configure Nginx with multiple sites, SSL, and basic security hardening (fail2ban, ufw, SSH settings).
+      - This role installs and configures Nginx with multiple sites, SSL certificates, and related security hardening.
     options:
-      nginx_multisite_sites:
+      nginx_sites:
         type: dict
         required: false
         default:
@@ -18,41 +18,34 @@ argument_specs:
           status.cluster.local:
             document_root: /opt/server/status
             ssl_enabled: true
-        description: Mapping of site names to their configuration.
-        options:
-          document_root:
-            type: str
-            description: Path to the document root for the site.
-          ssl_enabled:
-            type: bool
-            description: Whether SSL is enabled for the site.
-      nginx_multisite_ssl_certificate_path:
+        description: Mapping of site names to their document roots and SSL enable flag.
+      nginx_ssl_certificate_path:
         type: str
         required: false
         default: /etc/ssl/certs
-        description: Directory where SSL certificates are stored.
-      nginx_multisite_ssl_private_key_path:
+        description: Path to directory containing SSL certificates.
+      nginx_ssl_private_key_path:
         type: str
         required: false
         default: /etc/ssl/private
-        description: Directory where SSL private keys are stored.
+        description: Path to directory containing SSL private keys.
       security_fail2ban_enabled:
         type: bool
         required: false
         default: true
-        description: Enable fail2ban service and configuration.
+        description: Enable Fail2Ban service and configuration.
       security_ufw_enabled:
         type: bool
         required: false
         default: true
-        description: Enable ufw firewall configuration.
+        description: Enable UFW firewall configuration.
       security_ssh_disable_root:
         type: bool
         required: false
         default: true
-        description: Disable SSH root login.
+        description: Disable root SSH login.
       security_ssh_password_auth:
         type: bool
         required: false
         default: false
-        description: Disable SSH password authentication.
+        description: Disable password authentication for SSH.

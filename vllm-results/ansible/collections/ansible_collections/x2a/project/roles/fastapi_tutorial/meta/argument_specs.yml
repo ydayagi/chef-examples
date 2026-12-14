@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: Configures FastAPI tutorial application with PostgreSQL
+    description:
+      - Installs required system packages, sets up a Python virtual environment, clones the FastAPI tutorial source, configures PostgreSQL, and deploys the FastAPI service via systemd.
+    options:
+      fastapi_tutorial_my_variable:
+        type: str
+        required: false
+        default: default_value
+        description: Variable that will be displayed in debug output.
+      fastapi_tutorial_secure_logging:
+        type: bool
+        required: false
+        default: true
+        description: Toggle to enable secure logging for tasks handling secrets.
+      fastapi_password:
+        type: str
+        required: true
+        description: Password for the PostgreSQL fastapi user, injected as a secret credential.

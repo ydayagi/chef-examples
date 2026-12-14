@@ -2,61 +2,60 @@
 
 **Executive Summary**
 
-The source repository is a Chef‑based infrastructure codebase that provisions three distinct functional areas:
-1. **Cache services** – Memcached and Redis (including a hard‑coded Redis password).
-2. **FastAPI tutorial application** – Python virtual‑env, PostgreSQL database, systemd service, and an environment file containing credentials.
-3. **NGINX multi‑site web front‑end** – NGINX core, per‑site configuration, SSL (self‑signed), firewall (ufw), intrusion‑prevention (fail2ban), and SSH hardening.
+The repository implements a small‑scale infrastructure stack using Chef. It consists of three primary cookbooks:
+* **cache** – sets up Memcached and Redis with basic security hardening.
+* **fastapi-tutorial** – deploys a FastAPI Python application, provisions a PostgreSQL database and creates a systemd service.
+* **nginx-multisite** – installs Nginx, configures multiple SSL‑enabled virtual hosts, applies security hardening (UFW, Fail2Ban, SSH hardening) and manages site files.
 
-The repo also includes Vagrant tooling that spins up a Fedora 42 VM for local testing and a Policyfile/Berksfile that pulls in external community cookbooks (`nginx`, `memcached`, `redisio`, `ssl_certificate`).
+All cookbooks target Ubuntu 18.04+/CentOS 7+ (as declared in `metadata.rb`). The provisioning workflow is driven by a Vagrant‑based development environment that runs Chef Solo via a `Vagrantfile` and `vagrant-provision.sh` script.
 
-Overall migration scope is modest – three cookbooks (~1 500 lines of Chef DSL) but with a mix of package management, templating, service configuration, and security hardening. Estimated effort is **2 – 3 weeks** for a small team (2‑3 engineers) including design, development of Ansible roles, testing, and knowledge transfer.
+Migrating to Ansible will consolidate these responsibilities into role‑based playbooks while preserving the same OS support and external dependencies (nginx, memcached, redisio, PostgreSQL). The effort is **moderate** – three distinct functional domains, a few external cookbook dependencies, and custom Ruby logic that will need Ansible equivalents.
+
+Estimated timeline (assuming a single engineer familiar with both Chef and Ansible):
+* **Discovery & design** – 2 days
+* **Role implementation** – 5 days (≈2 days per role + integration)
+* **Testing in Vagrant** – 2 days
+* **Documentation & hand‑over** – 1 day
+* **Buffer** – 2 days
+
+**Total:** ~12 working days.
 
 ---
 
 ## Module Migration Plan
 
-This repository contains **Chef** cookbooks that need individual migration planning:
+This repository contains **Chef cookbooks** that need individual migration planning:
 
 ### MODULE INVENTORY
 
-- **cache**
-  - **Description**: Configures caching services – installs `memcached`, sets up a Redis server with a hard‑coded password, ensures a Redis log directory, and applies a Ruby block to clean up unwanted Redis configuration lines.
-  - **Path**: `cookbooks/cache`
-  - **Technology**: Chef
-  - **Key Features**: Memcached inclusion, RedisIO dependency, custom Redis password, log directory creation, configuration sanitisation.
+| Module | Description | Path | Technology | Key Features |
+|--------|-------------|------|------------|--------------|
+| **cache** | Configures caching services – installs Memcached and Redis, sets a Redis password, creates log directory, and applies a custom Ruby block to clean up unwanted Redis configuration directives. | `cookbooks/cache` | Chef | Memcached installation, Redis with authentication, log dir creation, config sanitisation via Ruby block |
+| **fastapi-tutorial** | Deploys a FastAPI tutorial application: installs Python and system packages, pulls source from GitHub, creates a virtual environment, installs Python deps, provisions PostgreSQL database/user, writes an `.env` file, and creates a systemd service for the app. | `cookbooks/fastapi-tutorial` | Chef | Python & virtualenv setup, PostgreSQL DB & user creation, environment file, systemd unit, self‑contained demo app |
+| **nginx-multisite** | Sets up Nginx with multiple SSL‑enabled sub‑domains, configures security hardening (UFW, Fail2Ban, SSH hardening), generates self‑signed certificates, and creates site‑specific configuration files from templates. | `cookbooks/nginx-multisite` | Chef | Nginx package + templated configs, multi‑site vhosts, automatic self‑signed cert generation, firewall (UFW) rules, Fail2Ban, sysctl hardening, SSH root‑login and password‑auth disabling |
 
-- **fastapi-tutorial**
-  - **Description**: Deploys a FastAPI example application. Installs Python 3, system packages, clones a Git repo, creates a virtual environment, installs Python deps, provisions PostgreSQL, creates DB/user, writes a `.env` file with DB credentials, creates a systemd service for the app, and ensures the service runs.
-  - **Path**: `cookbooks/fastapi-tutorial`
-  - **Technology**: Chef
-  - **Key Features**: Python/virtualenv setup, PostgreSQL service & DB/user creation, credential handling in `.env`, systemd unit file generation.
-
-- **nginx-multisite**
-  - **Description**: Sets up NGINX serving multiple SSL‑enabled sites. Installs NGINX, installs and configures Fail2Ban and UFW, generates self‑signed certificates per site, creates site‑specific NGINX config files, manages firewall rules, applies SSH hardening, and ensures services are enabled.
-  - **Path**: `cookbooks/nginx-multisite`
-  - **Technology**: Chef
-  - **Key Features**: Multi‑site templating, SSL certificate generation, Fail2Ban, UFW firewall rules, sysctl security tweaks, SSH root‑login & password‑auth disabling.
-
-**CRITICAL PATH VERIFICATION:** All modules listed above have been confirmed by inspecting the repository tree and reading their entrypoint recipes (`default.rb` and primary supporting recipes).
+**CRITICAL PATH VERIFICATION:** All paths above have been verified via the repository tree and direct file reads.
 
 ---
 
 ### Infrastructure Files
 
-- **Berksfile** – Declares local cookbooks and external dependencies (`nginx`, `memcached`, `redisio`).
-- **Policyfile.rb** – Defines the run list (`nginx-multisite::default`, `cache::default`, `fastapi-tutorial::default`) and locked‑in external cookbooks.
-- **Policyfile.lock.json** – Pin‑points exact versions of external cookbooks (useful for Ansible role version matching).
-- **Vagrantfile** – Spins up a Fedora 42 VM (libvirt provider) with networking, port forwarding, and a provisioning shell script.
-- **vagrant-provision.sh** – Installs Chef, Berkshelf, vendors cookbooks, then runs `chef-solo` with `solo.rb`/`solo.json`.
-- **solo.rb / solo.json** – Chef‑Solo configuration; `solo.json` contains attribute data for NGINX sites, SSL paths, and security settings.
+| File | Purpose | Migration Considerations |
+|------|---------|--------------------------|
+| `Berksfile` | Declares local and external cookbook sources; pins versions for `nginx`, `memcached`, `redisio`. | Replace with Ansible Galaxy `requirements.yml` (e.g., `geerlingguy.nginx`, `geerlingguy.memcached`, `geerlingguy.redis`). |
+| `Policyfile.rb` | Defines policy run list and cookbook sources for Chef Solo. | Translate run‑list to an Ansible playbook that includes the three roles in order. |
+| `Vagrantfile` | Spins up a Fedora 42 VM, forwards ports, provisions with `vagrant-provision.sh`. | Keep Vagrant for testing; adjust to use Ansible provisioner (`config.vm.provision "ansible"`). |
+| `vagrant-provision.sh` | Bash script that installs Chef, runs `berks install`, and executes `chef-solo`. | Replace with Ansible installation steps (install `ansible` via pip/apt) and run the generated playbook. |
+| `solo.rb` / `solo.json` | Chef Solo configuration and attribute data (run list, nginx sites, security flags). | Convert attribute data into Ansible inventory variables (group_vars / host_vars) and role defaults. |
+| `project-plan.md` | High‑level project documentation (not code). | Keep as reference; update with Ansible‑specific design notes. |
 
 ---
 
 ## Target Details
 
-- **Operating System**: Development VM uses **Fedora 42** (as defined in `Vagrantfile`). The cookbooks declare support for Ubuntu >= 18.04 and CentOS >= 7, so the production target is likely a RHEL‑family distro. For the migration we will standardise on **Fedora 42 / RHEL 9** (compatible with both). 
-- **Virtual Machine Technology**: Libvirt (via Vagrant `libvirt` provider). No cloud‑specific tooling is present.
-- **Cloud Platform**: Not specified – the repo is platform‑agnostic (no AWS, Azure, or GCP SDK usage).
+* **Operating System** – The cookbooks support Ubuntu >= 18.04 and CentOS >= 7. The Vagrant box uses `generic/fedora42`; for production we recommend targeting RHEL 9 / CentOS Stream 9 (compatible with existing package names) and Ubuntu 20.04 LTS as the primary baseline.
+* **Virtual Machine Technology** – Development uses Vagrant with the `libvirt` provider. No cloud‑specific resources are present, so the target remains on‑prem/VM‑based environments. Cloud platforms can be added later without affecting the core roles.
+* **Cloud Platform** – Not specified.
 
 ---
 
@@ -64,65 +63,49 @@ This repository contains **Chef** cookbooks that need individual migration plann
 
 ### Key Dependencies to Address
 
-- **External Cookbooks**
-  - `nginx` (~> 12.0) → map to Ansible `nginx` role (e.g., `geerlingguy.nginx`).
-  - `memcached` (~> 6.0) → map to Ansible `memcached` role.
-  - `redisio` (~> 7.2.4) → map to Ansible `redis` role (or custom role for the password & config tweaks).
-  - `ssl_certificate` (~> 2.1) – not used directly in our repo but referenced; replace with Ansible `openssl_certificate` module or custom tasks.
-
-- **Chef‑Specific Artifacts**
-  - `metadata.rb` files provide version and support matrix – capture these as role metadata (e.g., `galaxy_info`).
-  - Ruby blocks for file manipulation → replace with Ansible `lineinfile` or `replace` modules.
+| Dependency | Current Version / Constraint | Ansible Equivalent |
+|------------|------------------------------|-------------------|
+| `nginx` | `~> 12.0` (Chef Supermarket) | `geerlingguy.nginx` role (latest) |
+| `memcached` | `~> 6.0` | `geerlingguy.memcached` role |
+| `redisio` | `~> 7.2.4` | `geerlingguy.redis` role |
+| `ssl_certificate` (commented) | `~> 2.1` | Handled via Ansible `openssl_certificate` module or custom OpenSSL commands |
+| PostgreSQL (system packages) | `postgresql`, `postgresql-contrib`, `libpq-dev` | `geerlingguy.postgresql` role |
+| Python & Pip | System packages | `ansible.builtin.package` + `ansible.builtin.pip` |
 
 ### Security Considerations
 
-- **Plain‑text passwords**
-  - Redis password (`redis_secure_password_123`) in `cache/recipes/default.rb`.
-  - PostgreSQL user/password (`fastapi_password`) in `fastapi-tutorial/recipes/default.rb` and written to `.env`.
-  - These should be vaulted using **Ansible Vault** or sourced from an external secret manager (e.g., HashiCorp Vault, AWS Secrets Manager).
-- **Self‑signed certificates**
-  - Generated per site via `openssl` in `nginx-multisite`. In Ansible we can use the `openssl_certificate` module; consider moving to a proper CA‑signed cert for production.
-- **SSH hardening & firewall**
-  - Rules implemented via `execute` resources and templated `sysctl` files – translate to Ansible `sysctl`, `ufw` (or `firewalld` on RHEL) tasks.
-- **Fail2Ban configuration** – templated file; migrate to Ansible using the `template` module and ensure service handling.
+* **Credentials in clear text** – Redis password (`redis_secure_password_123`) and PostgreSQL user password (`fastapi_password`) are hard‑coded in recipes. Migration should move these to Ansible Vault encrypted variables (`vars/vault.yml`).
+* **Self‑signed certificates** – Generated on‑the‑fly via OpenSSL commands. Ansible can replicate this using the `community.crypto.openssl_certificate` module, storing private keys with restricted permissions.
+* **SSH hardening** – Disables root login and password auth based on node attributes. Replicate with the `ansible.posix.authorized_key` and `ansible.builtin.lineinfile` modules targeting `/etc/ssh/sshd_config`.
+* **UFW & Fail2Ban** – Managed via Chef packages and templates. Use `ansible.builtin.ufw` module and `community.general.fail2ban` role.
+* **File permissions** – Ensure all created files/directories retain the same ownership/mode (e.g., Redis log dir, systemd unit file). Use `ansible.builtin.file` module.
 
 ### Technical Challenges
 
-| Challenge | Description | Mitigation |
-|-----------|-------------|------------|
-| **Ruby block configuration edits** | Direct file content manipulation using Ruby is not directly portable. | Use Ansible `replace`/`lineinfile` with precise regexes; unit‑test on a copy of the config before applying. |
-| **Conditional SSH hardening** | Chef uses node attributes to decide on root login and password auth. | Preserve the same logic with Ansible `when` statements based on variables defined in `group_vars/all.yml`. |
-| **Multi‑site NGINX templating** | Complex Jinja2 rendering needed for per‑site configs and SSL variables. | Create an Ansible role `nginx_multisite` with a Jinja2 template (`site.conf.j2`) and loop over a dictionary of sites (derived from `solo.json`). |
-| **Berkshelf dependency vendoring** | Current workflow vendors external cookbooks into a `cookbooks/` folder. | In Ansible, rely on Galaxy roles (declared in `requirements.yml`) rather than vendoring. |
-| **Vagrant provisioning script** | Shell script mixes OS‑specific `apt-get` with Fedora VM (which uses `dnf`). | Update the Vagrantfile or provisioning script for Fedora (`dnf`) – for Ansible, replace with an Ansible playbook run via `ansible-playbook -i inventory`. |
+1. **Ruby block logic for Redis config sanitisation** – Direct translation to Ansible requires either `lineinfile`/`replace` operations or a small custom script. Verify that the removed directives are not required by newer Redis versions.
+2. **Dynamic site generation from attribute hash** – The Chef attributes (`node['nginx']['sites']`) are expressed in JSON within `solo.json`. In Ansible, this should become a dictionary variable (`nginx_sites:`) and looped over with the `template` module to produce site files and symlinks.
+3. **Systemd unit creation with embedded heredoc** – Ansible’s `template` or `copy` module can render the unit file from a Jinja2 template; ensure the `ExecStart` line correctly references the virtualenv path.
+4. **Ensuring idempotence for firewall rules and SSL cert generation** – Chef’s `execute` resources are guarded by `not_if`. Ansible modules provide idempotent behavior out‑of‑the‑box, but test cases must verify that repeated runs do not recreate certificates unnecessarily.
 
 ### Migration Order
 
-1. **Cache (low risk)** – Simple package installs and directory creation; convert to `memcached` and `redis` roles first to verify credential handling.
-2. **NGINX Multi‑site (moderate complexity)** – Introduces templating, SSL generation, firewall, and SSH hardening. Migrate after cache to have backing services ready.
-3. **FastAPI Tutorial (high complexity)** – Depends on PostgreSQL (system package) and the web front‑end; migrate last so that the web layer is already in place.
+1. **Infrastructure Foundations** – Set up Ansible collection dependencies, create the base playbook, and verify VM provisioning via Vagrant with Ansible provisioner.
+2. **Cache Role (low risk)** – Port `cache` cookbook first. It has limited external interaction and will validate the Redis and Memcached Ansible roles.
+3. **FastAPI Application Role (moderate complexity)** – Migrate the Python environment, PostgreSQL provisioning, and systemd service.
+4. **Nginx‑Multisite Role (high complexity)** – Implements the most logic (templates, SSL cert generation, firewall, SSH hardening). Perform after the foundational roles are stable.
 
 ---
 
 ## Assumptions
 
-- The production environment will be a RHEL‑compatible OS (Fedora 42 / RHEL 9). Adjust package managers (`dnf` vs `apt`) accordingly.
-- No hidden secrets beyond those visible in the source files; any additional credentials will be supplied separately and stored in Ansible Vault.
-- External community cookbooks map cleanly to widely‑used Ansible Galaxy roles; if a role is missing, a lightweight custom role will be created.
-- The Vagrant test environment is representative of the target environment; any Fedora‑specific quirks will be addressed during testing.
-- All attribute data currently defined in `solo.json` will be migrated to Ansible `group_vars` (or `host_vars`) dictionaries.
+* The target production environment will continue to use Ubuntu 20.04 LTS / RHEL 9 – package names and service management are compatible.
+* No additional external services (e.g., external DNS, load balancers) are required beyond what the cookbooks configure.
+* All required secret values are acceptable to be stored in Ansible Vault; no external secret management system (e.g., HashiCorp Vault) is mandated.
+* The commented‑out `ssl_certificate` cookbook is not used; SSL handling is fully managed by the `nginx-multisite` cookbook.
+* The Vagrant development box will be switched from Fedora 42 to an Ubuntu/CentOS base to match the OS support declared in the cookbooks; this will not affect functional parity.
+* No Puppet, Salt, or PowerShell artifacts are present in the repository.
 
 ---
 
-## Next Steps
-
-1. **Create Ansible role skeletons** (`cache`, `fastapi_tutorial`, `nginx_multisite`) using `ansible-galaxy init`.
-2. **Translate Berksfile/Policyfile dependencies** into an Ansible `requirements.yml` referencing Galaxy roles.
-3. **Migrate each cookbook** following the order above, committing each role with accompanying tests.
-4. **Vault sensitive variables** (`redis_password`, `postgres_password`, etc.).
-5. **Update Vagrantfile** to execute Ansible provisioner instead of Chef‑Solo.
-6. **Run integration tests** in the Fedora VM, iterate, and document any gaps.
-
----
-
-*Prepared by the Migration Planning Agent – 2026‑12‑08*
+**Prepared by:** Migration Planning Agent
+**Date:** 2026‑12‑14

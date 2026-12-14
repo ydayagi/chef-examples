@@ -1,7 +1,10 @@
 #!/bin/sh
+#
 # Simple Redis init.d script conceived to work on Linux systems
+# as it does use of the /proc filesystem.
+#
 # description: Redis is an in memory key-value store database
-
+#
 ### BEGIN INIT INFO
 # Provides: redis{{ port }}
 # Default-Start: 2 3 4 5
@@ -14,26 +17,27 @@
 REDISNAME={{ name }}
 REDISPORT={{ port }}
 {% if platform in ['ubuntu','debian','fedora'] %}
-EXEC="su -s /bin/sh -c '{{ bin_path }}/redis-server {{ configdir }}/${{REDISNAME}}.conf' {{ user }}"
+EXEC="su -s /bin/sh -c '{{ bin_path }}/redis-server {{ configdir }}/${REDISNAME}.conf' {{ user }}"
 {% else %}
-EXEC="runuser {{ user }} -c \"{{ bin_path }}/redis-server {{ configdir }}/${{REDISNAME}}.conf\""
+EXEC="runuser {{ user }} -c \"{{ bin_path }}/redis-server {{ configdir }}/${REDISNAME}.conf\""
 {% endif %}
 CLIEXEC={{ bin_path }}/redis-cli
 
 {% set connection_string = '' %}
-{% if unixsocket is not defined or unixsocket == None %}
-  {% set connection_string = connection_string + ' -p ' + port %}
-  {% if address is defined %}
-    {% set connection_string = connection_string + ' -h ' + (address[0] if address is iterable else address) %}
-  {% endif %}
+{% if unixsocket is not defined or unixsocket is none %}
+{% set connection_string = connection_string + ' -p ' + port|string %}
+{% if address is defined %}
+{% set addr = address[0] if address is iterable else address %}
+{% set connection_string = connection_string + ' -h ' + addr %}
+{% endif %}
 {% else %}
-  {% set connection_string = connection_string + ' -s ' + unixsocket %}
+{% set connection_string = connection_string + ' -s ' + unixsocket %}
 {% endif %}
 {% if requirepass is defined and requirepass %}
-  {% set connection_string = connection_string + " -a '{{ requirepass }}'" %}
+{% set connection_string = connection_string + " -a '" + requirepass + "'" %}
 {% endif %}
 
-PIDFILE={{ piddir }}/redis_${{REDISNAME}}.pid
+PIDFILE={{ piddir }}/redis_${REDISNAME}.pid
 
 if [ ! -d {{ piddir }} ]; then
     mkdir -p {{ piddir }}

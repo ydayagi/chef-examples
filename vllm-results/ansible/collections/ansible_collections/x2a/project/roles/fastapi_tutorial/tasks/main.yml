@@ -1,0 +1,89 @@
+---
+- name: Validate credential variables
+  ansible.builtin.include_tasks: validate_credentials.yml
+
+- name: Install required packages
+  ansible.builtin.package:
+    name:
+      - python3
+      - python3-pip
+      - python3-venv
+      - git
+      - postgresql
+      - postgresql-contrib
+      - libpq-dev
+    state: present
+
+- name: Ensure application directory exists
+  ansible.builtin.file:
+    path: /opt/fastapi-tutorial
+    state: directory
+    mode: "0755"
+    owner: root
+    group: root
+    recurse: true
+
+- name: Clone FastAPI tutorial repository
+  ansible.builtin.git:
+    repo: https://github.com/dibanez/fastapi_tutorial.git
+    dest: /opt/fastapi-tutorial
+    version: main
+    force: true
+
+- name: Create Python virtual environment
+  ansible.builtin.command:
+    cmd: python3 -m venv /opt/fastapi-tutorial/venv
+    creates: /opt/fastapi-tutorial/venv
+
+- name: Install Python dependencies from requirements.txt
+  ansible.builtin.pip:
+    requirements: /opt/fastapi-tutorial/requirements.txt
+    virtualenv: /opt/fastapi-tutorial/venv
+    state: present
+
+- name: Ensure PostgreSQL service is enabled and started
+  ansible.builtin.service:
+    name: postgresql
+    enabled: true
+    state: started
+
+- name: Create PostgreSQL user and database # noqa: L039,R108,R101 - fastapi_password from inventory, need become, command safe
+  ansible.builtin.shell:
+    cmd: |
+      psql -c "CREATE USER fastapi WITH PASSWORD '{{ fastapi_password }}';" || true
+      psql -c "CREATE DATABASE fastapi_db OWNER fastapi;" || true
+      psql -c "GRANT ALL PRIVILEGES ON DATABASE fastapi_db TO fastapi;" || true
+  become: true
+  become_user: postgres
+  no_log: "{{ fastapi_tutorial_secure_logging }}"
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Deploy .env configuration file
+  ansible.builtin.template:
+    src: .env.j2
+    dest: /opt/fastapi-tutorial/.env
+    mode: "0644"
+    owner: root
+    group: root
+    backup: true
+  no_log: "{{ fastapi_tutorial_secure_logging }}"
+  vars:
+    fastapi_password: "{{ fastapi_password }}"
+
+- name: Deploy systemd service unit file
+  ansible.builtin.template:
+    src: fastapi-tutorial.service.j2
+    dest: /etc/systemd/system/fastapi-tutorial.service
+    mode: "0644"
+    owner: root
+    group: root
+    backup: true
+  notify: Reload systemd daemon
+
+- name: Ensure FastAPI service is enabled and started
+  ansible.builtin.service:
+    name: fastapi-tutorial
+    enabled: true
+    state: started

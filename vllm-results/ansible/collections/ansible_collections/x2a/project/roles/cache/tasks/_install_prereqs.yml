@@ -1,5 +1,5 @@
 ---
-- name: Install prerequisite packages for Redis
+- name: Install required packages for Redis source build
   ansible.builtin.package:
     name:
       - tar
