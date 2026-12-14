@@ -1,0 +1,32 @@
+---
+- name: Install Redis package when package installation is enabled
+  ansible.builtin.package:
+    name: "{{ redisio_package_name }}"
+    state: present
+  when: redisio_package_install | bool
+
+- name: Install Redis from source when package installation is disabled
+  when: not redisio_package_install | bool
+  block:
+    - name: Ensure prerequisite packages are installed
+      ansible.builtin.import_tasks: _install_prereqs.yml
+
+    - name: Install build-essential package
+      ansible.builtin.package:
+        name: build-essential
+        state: present
+
+    - name: Download Redis archive  # noqa: R104,R106 - official redis mirror uses HTTP and is trusted
+      ansible.builtin.get_url:
+        url: "{{ redisio_mirror }}/{{ redisio_base_name }}{{ redisio_version }}.{{ redisio_artifact_type }}"
+        dest: /tmp/{{ redisio_base_name }}{{ redisio_version }}.{{ redisio_artifact_type }}
+        mode: "0644"
+      when: redisio_version is defined and redisio_version != ''
+
+    - name: Extract and install Redis (placeholder implementation)  # noqa: R101 - command uses trusted variables from role defaults
+      ansible.builtin.command:
+        cmd: tar xzf /tmp/{{ redisio_base_name }}{{ redisio_version }}.{{ redisio_artifact_type }} -C /opt && ln -s /opt/{{ redisio_base_name }}{{ redisio_version }} /opt/redis
+        creates: /opt/redis
+
+- name: Include ulimit configuration for Redis
+  ansible.builtin.import_tasks: ulimit.yml

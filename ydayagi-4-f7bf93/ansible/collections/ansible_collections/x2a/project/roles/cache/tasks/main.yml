@@ -1,0 +1,65 @@
+---
+- name: Include memcached default tasks
+  ansible.builtin.import_tasks: memcached_default.yml
+
+- name: Include redisio default tasks
+  ansible.builtin.import_tasks: redisio_default.yml
+
+- name: Ensure redis system user exists
+  ansible.builtin.user:
+    name: "{{ redisio_default_settings.user | default('redis') }}"
+    group: "{{ redisio_default_settings.group | default('redis') }}"
+    system: true
+    state: present
+    shell: "{{ redisio_default_settings.shell | default('/bin/sh') }}"
+    create_home: false
+
+- name: Ensure Redis log directory exists
+  ansible.builtin.file:
+    path: /var/log/redis
+    state: directory
+    owner: redis
+    group: redis
+    mode: "0755"
+    recurse: true
+    backup: true
+
+- name: Remove replica-serve-stale-data lines from Redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^replica-serve-stale-data.*
+    state: absent
+    backup: true
+  when: not redisio_bypass_setup | bool
+
+- name: Remove replica-read-only lines from Redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^replica-read-only.*
+    state: absent
+    backup: true
+  when: not redisio_bypass_setup | bool
+
+- name: Remove repl-ping-replica-period lines from Redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^repl-ping-replica-period.*
+    state: absent
+    backup: true
+  when: not redisio_bypass_setup | bool
+
+- name: Remove client-output-buffer-limit lines from Redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^client-output-buffer-limit.*
+    state: absent
+    backup: true
+  when: not redisio_bypass_setup | bool
+
+- name: Remove replica-priority lines from Redis config
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^replica-priority.*
+    state: absent
+    backup: true
+  when: not redisio_bypass_setup | bool
