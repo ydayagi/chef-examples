@@ -1,0 +1,16 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy FastAPI tutorial application with PostgreSQL backend
+    description:
+      - Installs required packages, sets up a Python virtual environment, clones the tutorial app, configures PostgreSQL, creates systemd service and starts it.
+    options:
+      fastapi_password:
+        type: str
+        required: true
+        description: Password for the fastapi PostgreSQL user (injected as a secret credential).
+      fastapi_tutorial_secure_logging:
+        type: bool
+        required: false
+        default: true
+        description: Toggle for hiding secret values in logs.

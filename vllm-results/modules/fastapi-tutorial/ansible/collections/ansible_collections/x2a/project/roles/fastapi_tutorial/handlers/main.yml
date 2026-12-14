@@ -1,0 +1,4 @@
+---
+- name: systemd_reload
+  ansible.builtin.command:
+    cmd: systemctl daemon-reload

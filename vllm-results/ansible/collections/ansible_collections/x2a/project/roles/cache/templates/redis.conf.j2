@@ -1,0 +1,18 @@
+# Redis configuration generated from Chef template
+# Minimal required settings
+
+port {{ redis_server.port | default('6379') }}
+bind {{ redis_server.bind | default('0.0.0.0') }}
+
+# Authentication (secret) – handled with no_log on template task
+{% if redis_server.requirepass is defined and redis_server.requirepass %}requirepass {{ requirepass }}
+{% endif %}
+
+# Data directory
+{{ "dir " + redis_server.datadir if redis_server.datadir is defined else "# dir not set" }}
+
+# Log file if specified
+{% if redis_server.logfile is defined and redis_server.logfile %}logfile {{ redis_server.logfile }}
+{% endif %}
+
+# Additional settings can be added as needed.
