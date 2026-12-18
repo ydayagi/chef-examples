@@ -1,0 +1,10 @@
+---
+- name: Start and enable Redis instances
+  ansible.builtin.service:
+    name: "{{ 'redis@' + (item_redis['value']['name'] if item_redis['value']['name'] is defined else item_redis['value']['port']) if cache_redisio_job_control ==
+      'systemd' else 'redis' + (item_redis['value']['name'] if item_redis['value']['name'] is defined else item_redis['value']['port']) }}"
+    state: started
+    enabled: true
+  loop: "{{ cache_redisio_servers | dict2items }}"
+  loop_control:
+    loop_var: item_redis

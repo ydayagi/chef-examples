@@ -1,0 +1,77 @@
+# Unsupported checks:
+# - ulimit -a (no specific expected outcome provided)
+# - tail -n 50 /var/log/redis/*.log (diagnostic check with no expected outcome)
+# - ss -tlnp (redundant with service/port checks)
+
+---
+- name: Verify cache services
+  hosts: all
+  tasks:
+    - name: Check memcached service status
+      ansible.builtin.service_facts:
+
+    - name: Assert memcached is running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['memcached.service'].state == 'running'
+        fail_msg: "Memcached service is not running"
+
+    - name: Check memcached connectivity
+      ansible.builtin.wait_for:
+        port: 11211
+        timeout: 5
+        state: started
+
+    - name: Verify memcached responds to stats command
+      ansible.builtin.command:
+        argv: ["sh", "-c", "echo 'stats' | nc localhost 11211 | grep 'uptime'"]
+      changed_when: false
+
+    - name: Check Redis instances connectivity
+      ansible.builtin.command:
+        argv: ["redis-cli", "-p", "{{ item_redis['port'] | default('6379') }}", "PING"]
+      loop: "{{ redis_servers | default([{'port': '6379'}]) }}"
+      loop_control:
+        loop_var: item_redis
+      changed_when: false
+      register: redis_ping_results
+
+    - name: Assert Redis instances respond PONG
+      ansible.builtin.assert:
+        that:
+          - item_redis_res.stdout == 'PONG'
+        fail_msg: "Redis instance on port {{ item_redis_res.item['port'] | default('6379') }} did not respond PONG"
+      loop: "{{ redis_ping_results.results }}"
+      loop_control:
+        loop_var: item_redis_res
+
+    - name: Verify OS tuning files exist
+      ansible.builtin.stat:
+        path: "{{ item_pam }}"
+      loop:
+        - /etc/pam.d/su
+        - /etc/pam.d/sudo
+      loop_control:
+        loop_var: item_pam
+      register: pam_files
+
+    - name: Assert OS tuning files are present
+      ansible.builtin.assert:
+        that:
+          - item_pam_stat.stat.exists
+        fail_msg: "PAM tuning file {{ item_pam_stat.item }} is missing"
+      loop: "{{ pam_files.results }}"
+      loop_control:
+        loop_var: item_pam_stat
+
+    - name: Verify Redis log directory
+      ansible.builtin.stat:
+        path: /var/log/redis
+      register: redis_log_dir
+
+    - name: Assert Redis log directory exists and is a directory
+      ansible.builtin.assert:
+        that:
+          - redis_log_dir.stat.exists
+          - redis_log_dir.stat.isdir
+        fail_msg: "/var/log/redis is missing or not a directory"

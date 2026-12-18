@@ -1,0 +1,14 @@
+---
+- name: Install Redis prerequisites
+  ansible.builtin.include_tasks: redisio_install_prereqs.yml
+  when: not cache_redisio_package_install | bool
+
+- name: Setup Redis
+  ansible.builtin.block:
+    - name: Install Redis
+      ansible.builtin.include_tasks: redisio_install.yml
+    - name: Disable OS default Redis
+      ansible.builtin.include_tasks: redisio_disable_os_default.yml
+    - name: Configure Redis
+      ansible.builtin.include_tasks: redisio_configure.yml
+  when: not cache_redisio_bypass_setup | bool

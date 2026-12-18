@@ -1,0 +1,28 @@
+---
+- name: Configure Redis instances
+  ansible.builtin.template:
+    src: redis.conf.j2
+    dest: /etc/redis/{{ item_redis['value']['port'] }}.conf # noqa: R114 - path from role-defined servers list
+    mode: "0644"
+    backup: true
+  loop: "{{ cache_redisio_servers | dict2items }}"
+  loop_control:
+    loop_var: item_redis
+  vars:
+    redis_server_settings: "{{ cache_redisio_default_settings | combine(item_redis['value']) }}"
+
+- name: Deploy Redis service unit files
+  ansible.builtin.template:
+    src: redis@.service.j2
+    dest: /etc/systemd/system/redis@{{ item_redis['value']['port'] }}.service # noqa: R114 - path from role-defined servers list
+    mode: "0644"
+    backup: true
+  when: cache_redisio_job_control == 'systemd'
+  loop: "{{ cache_redisio_servers | dict2items }}"
+  loop_control:
+    loop_var: item_redis
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: cache_redisio_job_control == 'systemd'
