@@ -1,0 +1,20 @@
+[
+  {
+    "name": "nginx-multisite",
+    "path": "cookbooks/nginx-multisite",
+    "description": "Manages a multi-site Nginx reverse proxy/web server with dynamic site configuration, SSL certificate generation, and security hardening.",
+    "technology": "Chef"
+  },
+  {
+    "name": "cache",
+    "path": "cookbooks/cache",
+    "description": "Deploys and configures caching services including Memcached and Redis.",
+    "technology": "Chef"
+  },
+  {
+    "name": "fastapi-tutorial",
+    "path": "cookbooks/fastapi-tutorial",
+    "description": "Deploys a FastAPI application from a GitHub repository, including its runtime environment and database.",
+    "technology": "Chef"
+  }
+]

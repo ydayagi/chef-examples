@@ -1,0 +1,41 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure the caching layer (Memcached and Redis)
+    description:
+      - Deploys and manages multiple Redis instances and a Memcached instance, including OS-level tuning for ulimits and service management.
+    options:
+      cache_memcached_memory:
+        type: int
+        required: false
+        default: 64
+        description: Memory allocated to Memcached in MB.
+      cache_memcached_port:
+        type: int
+        required: false
+        default: 11211
+        description: Port Memcached listens on.
+      cache_redisio_package_install:
+        type: bool
+        required: false
+        default: false
+        description: Whether to install Redis via package manager or from source.
+      cache_redisio_version:
+        type: str
+        required: false
+        default: 3.2.11
+        description: Redis version to install.
+      cache_redisio_servers:
+        type: dict
+        required: false
+        default: {}
+        description: Dictionary of Redis server instances to deploy.
+      cache_ulimit_users:
+        type: dict
+        required: false
+        default: {}
+        description: Dictionary of users for whom to set ulimits.
+      cache_redisio_default_settings:
+        type: dict
+        required: false
+        description: Default configuration settings for Redis instances.

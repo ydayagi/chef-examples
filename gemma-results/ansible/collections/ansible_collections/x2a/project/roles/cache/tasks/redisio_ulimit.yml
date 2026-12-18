@@ -1,0 +1,26 @@
+---
+- name: Configure PAM su for Debian
+  ansible.builtin.template:
+    src: pam_su.j2
+    dest: /etc/pam.d/su
+    mode: "0644"
+    backup: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Configure PAM sudo for Debian
+  ansible.builtin.copy:
+    src: pam_sudo
+    dest: /etc/pam.d/sudo
+    mode: "0644"
+    backup: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Configure user ulimits
+  ansible.builtin.lineinfile:
+    path: /etc/security/limits.d/{{ item_user['key'] }}.conf # noqa: R114 - path from role-defined ulimits dict
+    line: "{{ item_user['value']['type'] }} {{ item_user['key'] }} {{ item_user['value']['item'] }} {{ item_user['value']['value'] }}"
+    create: true
+    mode: "0644"
+  loop: "{{ cache_ulimit_users | dict2items }}"
+  loop_control:
+    loop_var: item_user

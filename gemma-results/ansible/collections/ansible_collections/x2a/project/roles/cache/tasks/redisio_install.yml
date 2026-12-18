@@ -1,0 +1,30 @@
+---
+- name: Install Redis from package
+  ansible.builtin.package:
+    name: "{{ cache_redisio_package_name }}"
+    state: present
+  when: cache_redisio_package_install | bool
+
+- name: Install Redis from source
+  ansible.builtin.block:
+    - name: Download Redis source # noqa: L051 - concatenation for URL, spaces would break it
+      ansible.builtin.get_url:
+        url: "{{ cache_redisio_mirror }}{{ cache_redisio_base_name }}{{ cache_redisio_version }}.{{ cache_redisio_artifact_type }}"
+        dest: "/tmp/redis-{{ cache_redisio_version }}.{{ cache_redisio_artifact_type }}"
+    - name: Unarchive Redis source
+      ansible.builtin.unarchive:
+        src: "/tmp/redis-{{ cache_redisio_version }}.{{ cache_redisio_artifact_type }}"
+        dest: /tmp
+        remote_src: true
+    - name: Build and install Redis
+      ansible.builtin.shell:
+        cmd: |
+          cd /tmp/redis-{{ cache_redisio_version }}
+          make
+          make install
+      args:
+        creates: /usr/local/bin/redis-server
+  when: not cache_redisio_package_install | bool
+
+- name: Configure Redis ulimits
+  ansible.builtin.include_tasks: redisio_ulimit.yml

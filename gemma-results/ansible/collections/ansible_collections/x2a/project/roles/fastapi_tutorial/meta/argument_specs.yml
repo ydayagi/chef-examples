@@ -1,0 +1,47 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy a FastAPI tutorial application with PostgreSQL
+    description:
+      - This role installs system dependencies, sets up a Python virtual environment, configures a PostgreSQL database, and deploys a FastAPI application
+        managed by systemd.
+    options:
+      fastapi_tutorial_app_dir:
+        type: str
+        required: false
+        default: /opt/fastapi-tutorial
+        description: Directory where the application is deployed.
+      fastapi_tutorial_git_repo:
+        type: str
+        required: false
+        default: https://github.com/dibanez/fastapi_tutorial.git
+        description: Git repository URL for the application source.
+      fastapi_tutorial_git_revision:
+        type: str
+        required: false
+        default: main
+        description: Git branch or revision to checkout.
+      fastapi_tutorial_db_name:
+        type: str
+        required: false
+        default: fastapi_db
+        description: Name of the PostgreSQL database.
+      fastapi_tutorial_db_user:
+        type: str
+        required: false
+        default: fastapi
+        description: PostgreSQL user for the application.
+      fastapi_tutorial_port:
+        type: int
+        required: false
+        default: 8000
+        description: Port on which the FastAPI application listens.
+      fastapi_tutorial_secure_logging:
+        type: bool
+        required: false
+        default: true
+        description: Whether to hide secret output in logs.
+      password:
+        type: str
+        required: true
+        description: Database password for the fastapi user, supplied via AAP credentials.

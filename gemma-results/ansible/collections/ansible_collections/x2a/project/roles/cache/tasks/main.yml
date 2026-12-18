@@ -1,0 +1,37 @@
+---
+- name: Validate credential variables
+  ansible.builtin.include_tasks: validate_credentials.yml
+
+- name: Configure Memcached
+  ansible.builtin.include_tasks: memcached.yml
+
+- name: Ensure Redis user and group exist
+  ansible.builtin.user:
+    name: redis
+    group: redis
+    system: true
+    shell: /sbin/nologin
+    state: present
+
+- name: Create Redis log directory
+  ansible.builtin.file:
+    path: /var/log/redis
+    state: directory
+    owner: redis
+    group: redis
+    mode: "0755"
+
+- name: Configure Redis
+  ansible.builtin.include_tasks: redisio_default.yml
+
+- name: Fix Redis configuration
+  ansible.builtin.replace:
+    path: /etc/redis/{{ item_redis['value']['port'] }}.conf # noqa: R114 - path from role-defined servers list
+    regexp: ^(replica-serve-stale-data|replica-read-only|repl-ping-replica-period|client-output-buffer-limit|replica-priority).*$
+    replace: ""
+  loop: "{{ cache_redisio_servers | dict2items }}"
+  loop_control:
+    loop_var: item_redis
+
+- name: Enable Redis
+  ansible.builtin.include_tasks: redisio_enable.yml
