@@ -1,0 +1,110 @@
+---
+# Unsupported checks:
+# - tail -f /var/log/postgresql/postgresql-*.log (interactive/no expected outcome)
+# - journalctl -u fastapi-tutorial -f (interactive/no expected outcome)
+
+- name: Verify FastAPI Tutorial deployment
+  hosts: all
+  tasks:
+    - name: Check postgresql service status
+      ansible.builtin.service_facts:
+
+    - name: Assert postgresql is running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['postgresql.service'].state == 'running'
+
+    - name: Verify postgresql user fastapi exists
+      ansible.builtin.command:
+        argv:
+          - sudo
+          - -u
+          - postgres
+          - psql
+          - -c
+          - "\\du"
+      register: psql_users
+      changed_when: false
+
+    - name: Assert postgresql user fastapi is present
+      ansible.builtin.assert:
+        that:
+          - "'fastapi' in psql_users.stdout"
+
+    - name: Verify postgresql database fastapi_db exists
+      ansible.builtin.command:
+        argv:
+          - sudo
+          - -u
+          - postgres
+          - psql
+          - -c
+          - "\\l"
+      register: psql_dbs
+      changed_when: false
+
+    - name: Assert postgresql database fastapi_db is present
+      ansible.builtin.assert:
+        that:
+          - "'fastapi_db' in psql_dbs.stdout"
+
+    - name: Check PostgreSQL port 5432
+      ansible.builtin.wait_for:
+        port: 5432
+        timeout: 5
+
+    - name: Check fastapi-tutorial service status
+      ansible.builtin.service_facts:
+
+    - name: Assert fastapi-tutorial is running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['fastapi-tutorial.service'].state == 'running'
+
+    - name: Check for fastapi process
+      ansible.builtin.command:
+        argv:
+          - ps
+          - aux
+      register: ps_output
+      changed_when: false
+
+    - name: Assert fastapi process is running
+      ansible.builtin.assert:
+        that:
+          - "'fastapi' in ps_output.stdout"
+
+    - name: Verify fastapi-tutorial .env file exists
+      ansible.builtin.stat:
+        path: /opt/fastapi-tutorial/.env
+      register: env_file
+
+    - name: Assert .env file exists
+      ansible.builtin.assert:
+        that:
+          - env_file.stat.exists
+
+    - name: Verify pip executable in venv exists
+      ansible.builtin.stat:
+        path: /opt/fastapi-tutorial/venv/bin/pip
+      register: pip_bin
+
+    - name: Assert pip binary exists
+      ansible.builtin.assert:
+        that:
+          - pip_bin.stat.exists
+
+    - name: Verify systemd unit file exists
+      ansible.builtin.stat:
+        path: /etc/systemd/system/fastapi-tutorial.service
+      register: unit_file
+
+    - name: Assert unit file exists
+      ansible.builtin.assert:
+        that:
+          - unit_file.stat.exists
+
+    - name: Check FastAPI port 8000
+      ansible.builtin.wait_for:
+        port: 8000
+        timeout: 5

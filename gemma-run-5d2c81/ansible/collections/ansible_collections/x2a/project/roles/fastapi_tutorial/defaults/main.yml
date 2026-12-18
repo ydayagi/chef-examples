@@ -1,0 +1,8 @@
+---
+fastapi_tutorial_app_dir: /opt/fastapi-tutorial
+fastapi_tutorial_git_repo: https://github.com/dibanez/fastapi_tutorial.git
+fastapi_tutorial_git_revision: main
+fastapi_tutorial_db_name: fastapi_db
+fastapi_tutorial_db_user: fastapi
+fastapi_tutorial_port: 8000
+fastapi_tutorial_secure_logging: true

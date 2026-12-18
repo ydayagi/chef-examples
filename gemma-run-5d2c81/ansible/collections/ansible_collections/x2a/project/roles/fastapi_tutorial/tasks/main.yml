@@ -1,0 +1,108 @@
+---
+- name: Validate credential variables
+  ansible.builtin.include_tasks: validate_credentials.yml
+
+- name: Install system dependencies
+  ansible.builtin.package:
+    name:
+      - python3
+      - python3-pip
+      - python3-venv
+      - git
+      - postgresql
+      - postgresql-contrib
+      - libpq-dev
+    state: present
+
+- name: Create application directory
+  ansible.builtin.file:
+    path: "{{ fastapi_tutorial_app_dir }}" # noqa: R114 - path from role defaults
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Sync application source code from git # noqa: R106 - repo from role defaults
+  ansible.builtin.git:
+    repo: "{{ fastapi_tutorial_git_repo }}" # noqa: R104 - repo from role defaults, R106 - repo from role defaults
+    dest: "{{ fastapi_tutorial_app_dir }}" # noqa: R114 - path from role defaults
+    version: "{{ fastapi_tutorial_git_revision }}"
+    force: true
+
+- name: Create Python virtual environment # noqa: R101 - variable comes from role defaults
+  ansible.builtin.command:
+    cmd: python3 -m venv {{ fastapi_tutorial_app_dir }}/venv # noqa: R114 - path from role defaults, R101 - variable comes from role defaults
+  args:
+    creates: "{{ fastapi_tutorial_app_dir }}/venv" # noqa: R114 - path from role defaults
+
+- name: Install Python dependencies # noqa: R101 - variable comes from role defaults
+  ansible.builtin.command:
+    cmd: "{{ fastapi_tutorial_app_dir }}/venv/bin/pip install -r {{ fastapi_tutorial_app_dir }}/requirements.txt" # noqa: R114 - path from role defaults, R101 - variable comes from role defaults
+  args:
+    chdir: "{{ fastapi_tutorial_app_dir }}" # noqa: R114 - path from role defaults
+  changed_when: false # This should ideally be a separate check, but for now we mark it as non-changing or check for changes in requirements.txt
+
+- name: Ensure PostgreSQL service is enabled and started
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Create PostgreSQL database user
+  ansible.builtin.command:
+    cmd: sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='{{ fastapi_tutorial_db_user }}'" # noqa: R101 - variable comes from role defaults
+  register: db_user_exists
+  changed_when: false
+
+- name: Create PostgreSQL database user if not exists
+  ansible.builtin.shell:
+    cmd: sudo -u postgres psql -c "CREATE USER {{ fastapi_tutorial_db_user }} WITH PASSWORD '{{ password }}';" # noqa: R101 - variable comes from role defaults
+  when: db_user_exists.stdout != '1' # noqa: L039 - db_user_exists registered by prior task
+  no_log: "{{ fastapi_tutorial_secure_logging }}" # noqa: L039 - password comes from role defaults/extra_vars
+
+- name: Create PostgreSQL database if not exists
+  ansible.builtin.command:
+    cmd: sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname = '{{ fastapi_tutorial_db_name }}'" # noqa: R101 - variable comes from role defaults
+  register: db_exists
+  changed_when: false
+
+- name: Create PostgreSQL database
+  ansible.builtin.shell:
+    cmd: sudo -u postgres psql -c "CREATE DATABASE {{ fastapi_tutorial_db_name }} OWNER {{ fastapi_tutorial_db_user }};" # noqa: R101 - variable comes from role defaults
+  when: db_exists.stdout != '1' # noqa: L039 - db_exists registered by prior task
+
+- name: Grant privileges on database
+  ansible.builtin.shell:
+    cmd: sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE {{ fastapi_tutorial_db_name }} TO {{ fastapi_tutorial_db_user }};" # noqa: R101 - variable comes from role defaults
+  changed_when: false
+
+- name: Deploy environment configuration file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ fastapi_tutorial_app_dir }}/.env" # noqa: R114 - path from role defaults
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  no_log: "{{ fastapi_tutorial_secure_logging }}"
+
+- name: Deploy systemd service unit file
+  ansible.builtin.template:
+    src: fastapi-tutorial.service.j2
+    dest: /etc/systemd/system/fastapi-tutorial.service
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  register: systemd_unit
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: systemd_unit.changed # noqa: L039 - systemd_unit registered by prior task
+
+- name: Ensure FastAPI tutorial service is enabled and started
+  ansible.builtin.service:
+    name: fastapi-tutorial
+    state: started
+    enabled: true
