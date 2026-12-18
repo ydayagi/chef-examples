@@ -1,0 +1,12 @@
+---
+- name: Implement security hardening
+  ansible.builtin.include_tasks: security.yml
+
+- name: Install and configure Nginx
+  ansible.builtin.include_tasks: nginx.yml
+
+- name: Configure SSL infrastructure
+  ansible.builtin.include_tasks: ssl.yml
+
+- name: Deploy virtual host configurations
+  ansible.builtin.include_tasks: sites.yml

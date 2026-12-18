@@ -1,0 +1,149 @@
+# Unsupported checks:
+# - cat /etc/sysctl.d/99-security.conf (No expected outcome stated)
+# - ufw status (Expected outcome is implicit; however, ufw status is often complex to parse in containers)
+
+---
+- name: Verify Nginx Multi-site Deployment
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Get Nginx service status
+      ansible.builtin.service_facts:
+
+    - name: Assert Nginx service is running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['nginx.service'].state == 'running'
+        fail_msg: "Nginx service is not running"
+
+    - name: Verify site connectivity
+      ansible.builtin.uri:
+        url: "http://localhost"
+        headers:
+          Host: "{{ item_site['name'] }}"
+        status_code: 200
+      loop:
+        - { name: 'ci.cluster.local' }
+        - { name: 'status.cluster.local' }
+        - { name: 'test.cluster.local' }
+      loop_control:
+        loop_var: item_site
+
+    - name: Verify HTTPS site connectivity
+      ansible.builtin.uri:
+        url: "https://localhost"
+        headers:
+          Host: "{{ item_site['name'] }}"
+        validate_certs: false
+        status_code: 200
+      loop:
+        - { name: 'ci.cluster.local' }
+        - { name: 'status.cluster.local' }
+        - { name: 'test.cluster.local' }
+      loop_control:
+        loop_var: item_site
+
+    - name: Check document root index files
+      ansible.builtin.stat:
+        path: "/opt/server/{{ item_site['path'] }}/index.html"
+      loop:
+        - { path: 'ci' }
+        - { path: 'status' }
+        - { path: 'test' }
+      loop_control:
+        loop_var: item_site
+      register: doc_roots
+
+    - name: Assert index files exist
+      ansible.builtin.assert:
+        that:
+          - item_res.stat.exists
+        fail_msg: "Index file missing for site"
+      loop: "{{ doc_roots.results }}"
+      loop_control:
+        loop_var: item_res
+
+    - name: Check SSL certificates and keys existence
+      ansible.builtin.stat:
+        path: "{{ item_site['path'] }}"
+      loop:
+        - { path: '/etc/ssl/certs/ci.cluster.local.crt' }
+        - { path: '/etc/ssl/private/ci.cluster.local.key' }
+        - { path: '/etc/ssl/certs/status.cluster.local.crt' }
+        - { path: '/etc/ssl/private/status.cluster.local.key' }
+        - { path: '/etc/ssl/certs/test.cluster.local.crt' }
+        - { path: '/etc/ssl/private/test.cluster.local.key' }
+      loop_control:
+        loop_var: item_site
+      register: ssl_files
+
+    - name: Assert SSL files exist
+      ansible.builtin.assert:
+        that:
+          - item_res.stat.exists
+        fail_msg: "SSL file missing"
+      loop: "{{ ssl_files.results }}"
+      loop_control:
+        loop_var: item_res
+
+    - name: Get SSL certificate Subject CN
+      ansible.builtin.command:
+        argv:
+          - openssl
+          - x509
+          - -in
+          - /etc/ssl/certs/ci.cluster.local.crt
+          - -text
+          - -noout
+      changed_when: false
+      register: ssl_cert_text
+
+    - name: Assert SSL certificate Subject CN matches
+      ansible.builtin.assert:
+        that:
+          - "'Subject: CN=ci.cluster.local' in ssl_cert_text.stdout"
+        fail_msg: "SSL certificate Subject CN mismatch"
+
+    - name: Get Fail2Ban service status
+      ansible.builtin.service_facts:
+
+    - name: Assert Fail2Ban service is running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['fail2ban.service'].state == 'running'
+        fail_msg: "Fail2Ban service is not running"
+
+    - name: Verify SSH hardening - PermitRootLogin
+      ansible.builtin.command:
+        argv:
+          - grep
+          - "PermitRootLogin no"
+          - /etc/ssh/sshd_config
+      changed_when: false
+      register: ssh_root_login
+      failed_when: ssh_root_login.rc != 0
+
+    - name: Verify SSH hardening - PasswordAuthentication
+      ansible.builtin.command:
+        argv:
+          - grep
+          - "PasswordAuthentication no"
+          - /etc/ssh/sshd_config
+      changed_when: false
+      register: ssh_pass_auth
+      failed_when: ssh_pass_auth.rc != 0
+
+    - name: Get network listening ports
+      ansible.builtin.command:
+        argv:
+          - ss
+          - -tlnp
+      changed_when: false
+      register: ss_output
+
+    - name: Assert Nginx is listening on ports 80 and 443
+      ansible.builtin.assert:
+        that:
+          - "':80' in ss_output.stdout"
+          - "':443' in ss_output.stdout"
+        fail_msg: "Nginx is not listening on ports 80 or 443"
