@@ -1,0 +1,20 @@
+[
+  {
+    "name": "nginx-multisite",
+    "path": "cookbooks/nginx-multisite",
+    "description": "Nginx multi-site web server with three SSL-enabled virtual hosts, self-signed certificate generation, HTTP-to-HTTPS redirect, security headers, rate limiting, and host hardening (fail2ban, UFW, sysctl, SSH lockdown).",
+    "technology": "Chef"
+  },
+  {
+    "name": "cache",
+    "path": "cookbooks/cache",
+    "description": "Caching tier cookbook that installs and configures memcached and Redis (via external cookbooks), with Redis on port 6379 secured by a requirepass and a post-install config workaround.",
+    "technology": "Chef"
+  },
+  {
+    "name": "fastapi-tutorial",
+    "path": "cookbooks/fastapi-tutorial",
+    "description": "Deploys a FastAPI tutorial application from GitHub onto the host: installs Python 3 and PostgreSQL, builds a venv, creates a PostgreSQL role/database, writes a .env file, and installs a systemd unit running uvicorn on port 8000.",
+    "technology": "Chef"
+  }
+]
