@@ -1,0 +1,6 @@
+---
+# Entry point for x2a.project.cache.
+# Validates that the AAP-injected Redis requirepass credential is present
+# before any cache configuration is applied.
+- name: Validate required credentials
+  ansible.builtin.import_tasks: validate_credentials.yml

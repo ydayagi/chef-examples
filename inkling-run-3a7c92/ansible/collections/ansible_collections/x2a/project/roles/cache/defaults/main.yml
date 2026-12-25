@@ -1,0 +1,6 @@
+---
+# defaults file for x2a.project.cache
+
+# Variable that will be displayed in debug output
+# This demonstrates proper role variable naming with the 'cache_' prefix
+cache_my_variable: "default_value"
