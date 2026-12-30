@@ -1,0 +1,3 @@
+---
+- name: Apply nginx multisite configuration
+  ansible.builtin.import_tasks: default.yml

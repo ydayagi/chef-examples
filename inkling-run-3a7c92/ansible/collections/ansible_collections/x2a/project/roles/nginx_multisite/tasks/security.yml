@@ -1,0 +1,82 @@
+---
+- name: Install fail2ban and ufw packages
+  ansible.builtin.package:
+    name:
+      - fail2ban
+      - ufw
+    state: present
+
+- name: Enable and start fail2ban service
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true
+
+- name: Deploy fail2ban jail configuration
+  ansible.builtin.template:
+    src: fail2ban.jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    mode: "0644"
+    backup: true
+  notify: Restart fail2ban
+
+- name: Set ufw default policy to deny incoming
+  ansible.builtin.command:
+    cmd: ufw --force default deny
+  when: nginx_multisite_ufw_enabled | bool
+  changed_when: "'Default incoming policy changed to deny' in nginx_multisite_ufw_default_deny.stdout"
+  register: nginx_multisite_ufw_default_deny
+
+- name: Allow ssh through ufw
+  ansible.builtin.command:
+    cmd: ufw allow ssh
+  when: nginx_multisite_ufw_enabled | bool
+  changed_when: "'Rule added' in nginx_multisite_ufw_allow_ssh.stdout or 'Skipping adding existing rule' not in nginx_multisite_ufw_allow_ssh.stdout"
+  register: nginx_multisite_ufw_allow_ssh
+
+- name: Allow http through ufw
+  ansible.builtin.command:
+    cmd: ufw allow http
+  when: nginx_multisite_ufw_enabled | bool
+  changed_when: "'Rule added' in nginx_multisite_ufw_allow_http.stdout or 'Skipping adding existing rule' not in nginx_multisite_ufw_allow_http.stdout"
+  register: nginx_multisite_ufw_allow_http
+
+- name: Allow https through ufw
+  ansible.builtin.command:
+    cmd: ufw allow https
+  when: nginx_multisite_ufw_enabled | bool
+  changed_when: "'Rule added' in nginx_multisite_ufw_allow_https.stdout or 'Skipping adding existing rule' not in nginx_multisite_ufw_allow_https.stdout"
+  register: nginx_multisite_ufw_allow_https
+
+- name: Enable ufw
+  ansible.builtin.command:
+    cmd: ufw --force enable
+  when: nginx_multisite_ufw_enabled | bool
+  changed_when: "'Firewall is active and enabled' in nginx_multisite_ufw_enable.stdout"
+  register: nginx_multisite_ufw_enable
+
+- name: Deploy sysctl security hardening configuration
+  ansible.builtin.template:
+    src: sysctl-security.conf.j2
+    dest: /etc/sysctl.d/99-security.conf
+    mode: "0644"
+    backup: true
+  notify: Reload sysctl
+
+- name: Disable root login over ssh
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: ^#?PermitRootLogin
+    line: PermitRootLogin no
+    backup: true
+  when: nginx_multisite_ssh_disable_root | bool
+  notify: Restart ssh
+
+- name: Disable password authentication over ssh
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: ^#?PasswordAuthentication
+    line: PasswordAuthentication no
+    backup: true
+  when: not (nginx_multisite_ssh_password_auth | bool)
+  notify: Restart ssh

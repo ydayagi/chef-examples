@@ -1,0 +1,24 @@
+---
+# Sites hosted by nginx. Each key is the server_name; value carries the
+# document root and whether SSL is enabled for the site.
+nginx_multisite_sites:
+  test.cluster.local:
+    document_root: /opt/server/test
+    ssl_enabled: true
+  ci.cluster.local:
+    document_root: /opt/server/ci
+    ssl_enabled: true
+  status.cluster.local:
+    document_root: /opt/server/status
+    ssl_enabled: true
+nginx_multisite_ssl_certificate_path: /etc/ssl/certs
+nginx_multisite_ssl_private_key_path: /etc/ssl/private
+nginx_multisite_fail2ban_enabled: true
+nginx_multisite_ufw_enabled: true
+nginx_multisite_ssh_disable_root: true
+nginx_multisite_ssh_password_auth: false
+# Web user/group that owns document roots and serves content.
+nginx_multisite_web_user: www-data
+nginx_multisite_web_group: www-data
+# Hide task output for tasks handling generated TLS private keys.
+nginx_multisite_secure_logging: true

@@ -1,0 +1,24 @@
+---
+# Verification for the nginx_multisite scenario.
+# Checks are derived ONLY from the migration plan's "## Pre-flight checks" section.
+#
+# The provided migration plan document is truncated inside the "## Checks for the Migration"
+# section and contains NO explicit "## Pre-flight checks" section with stated commands or
+# expected outcomes. Therefore no pre-flight check can be translated into an assertion and
+# none are invented here.
+#
+# Unsupported / not verifiable from the plan's pre-flight section (no stated expected outcome):
+#   - /etc/nginx/nginx.conf and /etc/nginx/conf.d/security.conf existence/content
+#   - sites-available/<site> configs for test/ci/status.cluster.local
+#   - sites-enabled/<site> symlinks and absence of sites-enabled/default
+#   - /etc/fail2ban/jail.local and /etc/sysctl.d/99-security.conf
+#   - /etc/ssh/sshd_config PermitRootLogin no / PasswordAuthentication no
+#   - /opt/server/{test,ci,status}/index.html presence/ownership/mode
+#   - TLS certs under /etc/ssl/certs/*.crt and keys under /etc/ssl/private/*.key
+#   - nginx log files under /var/log/nginx/
+#   - service states (nginx, fail2ban, ssh), ufw rules, HTTP->HTTPS redirects, vhost responses
+#   - fail2ban jail contents, sysctl hardening values, security headers, TLS protocol versions
+- name: Verify nginx_multisite scenario
+  hosts: all
+  gather_facts: false
+  tasks: []
