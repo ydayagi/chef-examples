@@ -1,0 +1,12 @@
+---
+- name: Deploy PAM su template (placeholder)
+  ansible.builtin.debug:
+    msg: Template /etc/pam.d/su would be deployed here.
+
+- name: Deploy PAM sudo static file (placeholder)
+  ansible.builtin.debug:
+    msg: Static file /etc/pam.d/sudo would be deployed here.
+
+- name: Configure ulimit for users (placeholder)
+  ansible.builtin.debug:
+    msg: User ulimit settings would be applied here.

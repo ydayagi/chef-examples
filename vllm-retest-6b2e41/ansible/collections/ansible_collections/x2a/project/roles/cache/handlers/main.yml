@@ -1,0 +1,13 @@
+---
+- name: Restart memcached service
+  ansible.builtin.service:
+    name: memcached
+    state: restarted
+
+- name: Restart redis service # noqa: L039 - item_redis defined by loop
+  ansible.builtin.service:
+    name: redis@{{ item_redis['value']['port'] }}
+    state: restarted
+  loop: "{{ redisio_servers | dict2items }}"
+  loop_control:
+    loop_var: item_redis

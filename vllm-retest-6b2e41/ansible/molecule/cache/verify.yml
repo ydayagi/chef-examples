@@ -1,0 +1,124 @@
+---
+# Unsupported checks (no explicit expected outcome):
+# - tail -f /var/log/memcached/memcached.log
+# - tail -f /var/log/redis/redis-6379.log
+
+- name: Verify cache services
+  hosts: all
+  become: true
+  vars:
+    # Placeholder for the Redis password used in verification. Replace with the actual password.
+    redis_password: "REPLACE_ME"
+  tasks:
+    # Memcached service should be running
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert memcached service is running
+      ansible.builtin.assert:
+        that:
+          - "'memcached' in services"
+          - "services['memcached'].state == 'running'"
+        fail_msg: "Memcached service is not running"
+        success_msg: "Memcached service is running"
+
+    # Memcached port 11211 should be listening
+    - name: Verify Memcached TCP port is open
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 11211
+        state: started
+        timeout: 5
+
+    # Memcached stats should contain a pid line
+    - name: Get Memcached stats
+      ansible.builtin.command:
+        argv:
+          - sh
+          - -c
+          - "echo stats | nc 127.0.0.1 11211"
+      register: memcached_stats
+      changed_when: false
+
+    - name: Assert Memcached stats contain pid
+      ansible.builtin.assert:
+        that:
+          - "'pid' in memcached_stats.stdout"
+        fail_msg: "Memcached stats do not contain a pid entry"
+        success_msg: "Memcached stats contain pid"
+
+    # Redis service should be running (systemd instance)
+    - name: Assert redis@6379 service is running
+      ansible.builtin.assert:
+        that:
+          - "'redis@6379' in services"
+          - "services['redis@6379'].state == 'running'"
+        fail_msg: "Redis service redis@6379 is not running"
+        success_msg: "Redis service redis@6379 is running"
+
+    # Redis port 6379 should be listening
+    - name: Verify Redis TCP port is open
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 6379
+        state: started
+        timeout: 5
+
+    # Redis password authentication should succeed (PING)
+    - name: Ping Redis with password
+      ansible.builtin.command:
+        argv:
+          - redis-cli
+          - -p
+          - "6379"
+          - -a
+          - "{{ redis_password }}"
+          - ping
+      register: redis_ping
+      changed_when: false
+      no_log: true
+
+    - name: Assert Redis authentication succeeded
+      ansible.builtin.assert:
+        that:
+          - "redis_ping.stdout == 'PONG'"
+        fail_msg: "Redis PING with password did not return PONG"
+        success_msg: "Redis responded with PONG"
+
+    # redis.conf should contain requirepass and port directives
+    - name: Check requirepass or port lines present in redis config
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "^requirepass|^port"
+          - /etc/redis/6379.conf
+      register: redis_conf_requirepass_port
+      changed_when: false
+      failed_when: false
+
+    - name: Assert requirepass or port lines exist
+      ansible.builtin.assert:
+        that:
+          - "redis_conf_requirepass_port.rc == 0"
+        fail_msg: "redis.conf does not contain requirepass or port directives"
+        success_msg: "redis.conf contains requirepass or port directives"
+
+    # Unwanted directives should be absent from redis.conf
+    - name: Search for unwanted directives in redis config
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -E
+          - "replica-serve-stale-data|replica-read-only|repl-ping-replica-period|client-output-buffer-limit|replica-priority"
+          - /etc/redis/6379.conf
+      register: redis_unwanted
+      changed_when: false
+      failed_when: false
+
+    - name: Assert unwanted directives are not present
+      ansible.builtin.assert:
+        that:
+          - "redis_unwanted.rc != 0"
+        fail_msg: "Unwanted directives found in redis.conf"
+        success_msg: "Unwanted directives correctly absent from redis.conf"

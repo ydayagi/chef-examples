@@ -1,0 +1,51 @@
+---
+argument_specs:
+  main:
+    short_description: Migrated to modern Ansible
+    description:
+      - This role installs and configures Nginx with multiple sites, SSL certificates, and related security hardening.
+    options:
+      nginx_sites:
+        type: dict
+        required: false
+        default:
+          test.cluster.local:
+            document_root: /opt/server/test
+            ssl_enabled: true
+          ci.cluster.local:
+            document_root: /opt/server/ci
+            ssl_enabled: true
+          status.cluster.local:
+            document_root: /opt/server/status
+            ssl_enabled: true
+        description: Mapping of site names to their document roots and SSL enable flag.
+      nginx_ssl_certificate_path:
+        type: str
+        required: false
+        default: /etc/ssl/certs
+        description: Path to directory containing SSL certificates.
+      nginx_ssl_private_key_path:
+        type: str
+        required: false
+        default: /etc/ssl/private
+        description: Path to directory containing SSL private keys.
+      security_fail2ban_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Enable Fail2Ban service and configuration.
+      security_ufw_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Enable UFW firewall configuration.
+      security_ssh_disable_root:
+        type: bool
+        required: false
+        default: true
+        description: Disable root SSH login.
+      security_ssh_password_auth:
+        type: bool
+        required: false
+        default: false
+        description: Disable password authentication for SSH.

@@ -1,0 +1,6 @@
+---
+- name: Install required packages for Redis source build
+  ansible.builtin.package:
+    name:
+      - tar
+    state: present

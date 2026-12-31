@@ -1,0 +1,4 @@
+---
+- name: Placeholder to start and enable Redis services
+  ansible.builtin.debug:
+    msg: Redis services would be started and enabled here.

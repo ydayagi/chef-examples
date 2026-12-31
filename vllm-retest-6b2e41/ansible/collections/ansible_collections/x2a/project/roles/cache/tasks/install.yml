@@ -1,0 +1,11 @@
+---
+- name: Install Redis package when package_install is true
+  ansible.builtin.package:
+    name: "{{ redisio_package_name }}"
+    state: present
+  when: redisio_package_install | bool
+
+- name: Install Redis from source when package_install is false (placeholder)
+  ansible.builtin.debug:
+    msg: Source installation steps would be performed here.
+  when: not (redisio_package_install | bool)

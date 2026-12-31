@@ -1,0 +1,4 @@
+---
+- name: Placeholder for Redis configuration
+  ansible.builtin.debug:
+    msg: Redis configuration would be rendered and applied here.

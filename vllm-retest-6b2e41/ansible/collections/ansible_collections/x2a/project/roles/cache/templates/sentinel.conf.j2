@@ -1,0 +1,238 @@
+# Example sentinel.conf
+
+# redisio Cookbook additions
+{% if job_control == 'initd' or job_control == 'rcinit' %}
+daemonize yes
+{% endif %}
+pidfile {{ piddir }}/sentinel_{{ name }}.pid
+loglevel {{ loglevel }}
+syslog-enabled {{ syslogenabled }}
+syslog-ident redis-{{ name }}
+syslog-facility {{ syslogfacility }}
+maxclients {{ maxclients }}
+{% if logfile is defined %}logfile {{ logfile }}{% endif %}
+
+{% if sentinel_bind %}
+bind {{ sentinel_bind }}
+{% endif %}
+
+{% if protected_mode %}
+protected-mode {{ protected_mode }}
+{% endif %}
+
+# port <sentinel-port>
+# The port that this sentinel instance will run on
+port {{ sentinel_port }}
+
+# sentinel announce-ip <ip>
+# sentinel announce-port <port>
+#
+# The above two configuration directives are useful in environments where,
+# because of NAT, Sentinel is reachable from outside via a non-local address.
+#
+# When announce-ip is provided, the Sentinel will claim the specified IP address
+# in HELLO messages used to gossip its presence, instead of auto-detecting the
+# local address as it usually does.
+#
+# Similarly when announce-port is provided and is valid and non-zero, Sentinel
+# will announce the specified TCP port.
+#
+# The two options don't need to be used together, if only announce-ip is
+# provided, the Sentinel will announce the specified IP and the server port
+# as specified by the "port" option. If only announce-port is provided, the Sentinel
+# will announce the auto-detected local IP and the specified port.
+#
+{% if announce_ip is defined %}sentinel announce-ip {{ announce_ip }}{% endif %}
+{% if announce_port is defined %}sentinel announce-port {{ announce_port }}{% endif %}
+
+# sentinel monitor <master-name> <ip> <redis-port> <quorum>
+{% for current in masters %}
+sentinel monitor {{ current.master_name | default(name, true) | default('master_name') }} {{ current.master_ip }} {{ current.master_port }} {{ current.quorum_count }}
+{% endfor %}
+# sentinel auth-pass <master-name> <password>
+{% for current in masters %}
+{% if current.auth_pass is defined %}sentinel auth-pass {{ current.master_name | default(name, true) | default('master_name') }} {{ current.auth_pass }}{% endif %}
+{% endfor %}
+
+{% if version.major | int >= 6 %}
+# Using an external ACL file
+#
+# Instead of configuring users here in this file, it is possible to use
+# a stand-alone file just listing users. The two methods cannot be mixed:
+# if you configure users here and at the same time you activate the external
+# ACL file, the server will refuse to start.
+#
+# The format of the external ACL user file is exactly the same as the
+# format that is used inside redis.conf to describe users.
+#
+aclfile /etc/redis/sentinel-users.acl
+{% if aclfile is defined %}aclfile {{ aclfile }}{% endif %}
+{% endif %}
+
+# sentinel down-after-milliseconds <master-name> <milliseconds>
+{% for current in masters %}
+{% if current.down_after_milliseconds is defined %}sentinel down-after-milliseconds {{ current.master_name | default(name, true) | default('master_name') }} {{ current.down_after_milliseconds }}{% endif %}
+{% endfor %}
+# sentinel parallel-syncs <master-name> <numreplicas>
+{% for current in masters %}
+{% if current.parallel_syncs is defined %}sentinel parallel-syncs {{ current.master_name | default(name, true) | default('master_name') }} {{ current.parallel_syncs }}{% endif %}
+{% endfor %}
+# sentinel failover-timeout <master-name> <milliseconds>
+{% for current in masters %}
+{% if current.failover_timeout is defined %}sentinel failover-timeout {{ current.master_name | default(name, true) | default('master_name') }} {{ current.failover_timeout }}{% endif %}
+{% endfor %}
+
+# SCRIPTS EXECUTION
+#
+# sentinel notification-script and sentinel reconfig-script are used in order
+# to configure scripts that are called to notify the system administrator
+# or to reconfigure clients after a failover. The scripts are executed
+# with the following rules for error handling:
+#
+# If script exists with "1" the execution is retried later (up to a maximum
+# number of times currently set to 10).
+#
+# If script exists with "2" (or an higher value) the script execution is not retried.
+#
+# If script terminates because it receives a signal the behavior is the same
+# as exit code 1.
+#
+# A script has a maximum running time of 60 seconds. After this limit is
+# reached the script is terminated with a SIGKILL and the execution retried.
+
+# NOTIFICATION SCRIPT
+#
+# sentinel notification-script <master-name> <script-path>
+{% if notification_script is defined %}sentinel notification-script {{ name }} {{ notification_script }}{% endif %}
+
+# CLIENTS RECONFIGURATION SCRIPT
+#
+# sentinel client-reconfig-script <master-name> <script-path>
+{% if client_reconfig_script is defined %}sentinel client-reconfig-script {{ name }} {{ client_reconfig_script }}{% endif %}
+
+################################# TLS/SSL #####################################
+
+# By default, TLS/SSL is disabled. To enable it, the "tls-port" configuration
+# directive can be used to define TLS-listening ports. To enable TLS on the
+# default port, use:
+#
+# port 0
+# tls-port 6379
+{% if tlsport is defined %}tls-port {{ tlsport }}{% endif %}
+
+# Configure a X.509 certificate and private key to use for authenticating the
+# server to connected clients, masters or cluster peers.  These files should be
+# PEM formatted.
+#
+# tls-cert-file redis.crt
+# tls-key-file redis.key
+{% if tlscertfile is defined %}tls-cert-file {{ tlscertfile }}{% endif %}
+{% if tlskeyfile is defined %}tls-key-file {{ tlskeyfile }}{% endif %}
+#
+# If the key file is encrypted using a passphrase, it can be included here
+# as well.
+#
+# tls-key-file-pass secret
+{% if tlskeyfilepass is defined %}tls-key-file-pass {{ tlskeyfilepass }}{% endif %}
+
+# Normally Redis uses the same certificate for both server functions (accepting
+# connections) and client functions (replicating from a master, establishing
+# cluster bus connections, etc.).
+#
+# Sometimes certificates are issued with attributes that designate them as
+# client-only or server-only certificates. In that case it may be desired to use
+# different certificates for incoming (server) and outgoing (client)
+# connections. To do that, use the following directives:
+#
+# tls-client-cert-file client.crt
+# tls-client-key-file client.key
+{% if tlsclientcertfile is defined %}tls-client-cert-file {{ tlsclientcertfile }}{% endif %}
+{% if tlsclientkeyfile is defined %}tls-client-key-file {{ tlsclientkeyfile }}{% endif %}
+#
+# If the key file is encrypted using a passphrase, it can be included here
+# as well.
+#
+# tls-client-key-file-pass secret
+{% if tlsclientkeyfilepass is defined %}tls-client-key-file-pass {{ tlsclientkeyfilepass }}{% endif %}
+
+# Configure a DH parameters file to enable Diffie-Hellman (DH) key exchange,
+# required by older versions of OpenSSL (<3.0). Newer versions do not require
+# this configuration and recommend against it.
+#
+{% if tlsdhparamsfile is defined %}tls-dh-params-file {{ tlsdhparamsfile }}{% endif %}
+
+# Configure a CA certificate(s) bundle or directory to authenticate TLS/SSL
+# clients and peers.  Redis requires an explicit configuration of at least one
+# of these, and will not implicitly use the system wide configuration.
+#
+{% if tlscacertfile is defined %}tls-ca-cert-file {{ tlscacertfile }}{% endif %}
+{% if tlscacertdir is defined %}tls-ca-cert-dir {{ tlscacertdir }}{% endif %}
+
+# By default, clients (including replica servers) on a TLS port are required
+# to authenticate using valid client side certificates.
+#
+{% if tlsauthclients is defined %}tls-auth-clients {{ tlsauthclients }}{% endif %}
+
+# By default, a Redis replica does not attempt to establish a TLS connection
+# with its master.
+#
+{% if tlsreplication is defined %}tls-replication {{ tlsreplication }}{% endif %}
+
+# By default, the Redis Cluster bus uses a plain TCP connection. To enable
+# TLS for the bus protocol, use the following directive:
+#
+{% if tlscluster is defined %}tls-cluster {{ tlscluster }}{% endif %}
+
+# By default, only TLSv1.2 and TLSv1.3 are enabled and it is highly recommended
+# that older formally deprecated versions are kept disabled to reduce the attack surface.
+# You can explicitly specify TLS versions to support.
+# Allowed values are case insensitive and include "TLSv1", "TLSv1.1", "TLSv1.2",
+# "TLSv1.3" (OpenSSL >= 1.1.1) or any combination.
+#
+{% if tlsprotocols is defined %}tls-protocols {{ tlsprotocols }}{% endif %}
+
+# Configure allowed ciphers.  See the ciphers(1ssl) manpage for more information
+# about the syntax of this string.
+#
+{% if tlsciphers is defined %}tls-ciphers {{ tlsciphers }}{% endif %}
+
+# Configure allowed TLSv1.3 ciphersuites.  See the ciphers(1ssl) manpage for more
+# information about the syntax, and specifically for TLSv1.3
+#
+{% if tlsciphersuites is defined %}tls-ciphersuites {{ tlsciphersuites }}{% endif %}
+
+# When choosing a cipher, use the server's preference instead of the client
+# preference. By default, the server follows the client's preference.
+#
+{% if tlspreferserverciphers is defined %}tls-prefer-server-ciphers {{ tlspreferserverciphers }}{% endif %}
+
+# By default, TLS session caching is enabled to allow faster and less expensive
+# reconnections by clients that support it. Use the following directive to disable
+# caching.
+#
+{% if tlssessioncaching is defined %}tls-session-caching {{ tlssessioncaching }}{% endif %}
+
+# Change the default number of TLS sessions cached. A zero value sets the cache
+# to unlimited size. The default size is 20480.
+#
+{% if tlssessioncachesize is defined %}tls-session-cache-size {{ tlssessioncachesize }}{% endif %}
+
+# Change the default timeout of cached TLS sessions. The default timeout is 300
+# seconds.
+#
+{% if tlssessioncachetimeout is defined %}tls-session-cache-timeout {{ tlssessioncachetimeout }}{% endif %}
+
+################################## INCLUDES ##################################
+
+# Include one or more other config files here.  This is useful if you
+# have a standard template that goes to all redis server but also need
+# customize a few per-server settings.  Include files can include
+# other files, so use this wisely.
+#
+# include /path/to/local.conf
+# include /path/to/other.conf
+{% if includes is defined %}
+{% for include_option in includes %}
+include {{ include_option }}
+{% endfor %}
+{% endif %}

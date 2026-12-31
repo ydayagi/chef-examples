@@ -1,0 +1,13 @@
+---
+- name: Load OS family variables for Redis default service name
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['os_family'] }}.yml"
+  when: ansible_facts['os_family'] is defined
+  ignore_errors: true # noqa: ignore-errors - OS family file may be missing, safe to ignore
+
+- name: Stop and disable default OS Redis service # noqa: L039 - variable defined by include_vars and guarded by when
+  ansible.builtin.service:
+    name: "{{ redis_default_service_name }}"
+    state: stopped
+    enabled: false
+  when: redis_default_service_name is defined

@@ -1,0 +1,78 @@
+---
+- name: Install security packages
+  ansible.builtin.package:
+    name:
+      - fail2ban
+      - ufw
+    state: present
+
+- name: Ensure fail2ban service is enabled and started
+  ansible.builtin.service:
+    name: fail2ban
+    enabled: true
+    state: started
+
+- name: Deploy Fail2Ban jail configuration
+  ansible.builtin.template:
+    src: fail2ban.jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    mode: "0644"
+    backup: true
+  notify: Restart fail2ban
+
+- name: Set UFW default deny policy
+  ansible.builtin.command:
+    cmd: "ufw --force default deny"
+  changed_when: result_ufw_default_deny.rc == 0
+  register: result_ufw_default_deny
+
+- name: Allow SSH through UFW
+  ansible.builtin.command:
+    cmd: "ufw allow ssh"
+  changed_when: result_ufw_ssh.rc == 0
+  register: result_ufw_ssh
+
+- name: Allow HTTP through UFW
+  ansible.builtin.command:
+    cmd: "ufw allow http"
+  changed_when: result_ufw_http.rc == 0
+  register: result_ufw_http
+
+- name: Allow HTTPS through UFW
+  ansible.builtin.command:
+    cmd: "ufw allow https"
+  changed_when: result_ufw_https.rc == 0
+  register: result_ufw_https
+
+- name: Enable UFW
+  ansible.builtin.command:
+    cmd: "ufw --force enable"
+  changed_when: result_ufw_enable.rc == 0
+  register: result_ufw_enable
+
+- name: Deploy sysctl security configuration
+  ansible.builtin.template:
+    src: sysctl-security.conf.j2
+    dest: /etc/sysctl.d/99-security.conf
+    mode: "0644"
+    backup: true
+  notify: Reload sysctl
+
+- name: Disable root SSH login if required
+  ansible.builtin.command:
+    cmd: "sed -i 's/^#\\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config" # noqa: command-instead-of-module,no-changed-when - using sed for in-place edit
+  when: security_ssh_disable_root | bool
+  notify: Restart ssh
+
+- name: Disable SSH password authentication if required
+  ansible.builtin.command:
+    cmd: "sed -i 's/^#\\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config" # noqa: command-instead-of-module,no-changed-when - using sed for in-place edit
+  when: not (security_ssh_password_auth | bool)
+  notify: Restart ssh
+
+- name: Ensure ssh service handler is defined (no action needed)
+  ansible.builtin.service:
+    name: ssh
+    state: stopped
+    enabled: false
+  when: false

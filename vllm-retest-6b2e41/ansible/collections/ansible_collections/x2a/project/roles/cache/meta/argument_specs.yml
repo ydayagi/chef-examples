@@ -1,0 +1,68 @@
+---
+argument_specs:
+  main:
+    short_description: Provision and configure caching services (Memcached and Redis)
+    description:
+      - Installs and configures Memcached and Redis instances with appropriate users, directories, and service management.
+    options:
+      memcached_memory:
+        type: int
+        required: false
+        default: 64
+        description: Memory limit for Memcached (MB).
+      memcached_port:
+        type: int
+        required: false
+        default: 11211
+        description: TCP port for Memcached.
+      memcached_maxconn:
+        type: int
+        required: false
+        default: 1024
+        description: Maximum simultaneous connections for Memcached.
+      memcached_max_object_size:
+        type: str
+        required: false
+        default: 1m
+        description: Maximum object size for Memcached.
+      redisio_servers:
+        type: list
+        elements: dict
+        required: false
+        default:
+          - port: 6379
+            requirepass: "{{ redis_password }}"
+            replicaservestaledata:
+        description: List of Redis server definitions.
+      redis_password:
+        type: str
+        required: true
+        description: Password for Redis authentication (sensitive).
+      redisio_job_control:
+        type: str
+        required: false
+        default: systemd
+        description: Init system used for Redis (systemd, initd, rcinit, upstart).
+      redisio_package_install:
+        type: bool
+        required: false
+        default: false
+        description: Whether to install Redis via OS package manager.
+      ulimit_security_limits_directory:
+        type: str
+        required: false
+        default: /etc/security/limits.d
+        description: Directory for security limits configuration files.
+      redisio_package_name:
+        type: str
+        required: false
+        default: redis
+        description: Name of the Redis package to install.
+      redis_default_service_name:
+        type: str
+        required: false
+        description: Name of the default OS-provided Redis service to disable.
+      redisio_default_settings:
+        type: dict
+        required: false
+        description: Dictionary of default Redis user and system settings.
