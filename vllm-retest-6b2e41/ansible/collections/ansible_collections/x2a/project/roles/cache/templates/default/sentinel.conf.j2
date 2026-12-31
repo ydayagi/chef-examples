@@ -1,0 +1,129 @@
+# Example sentinel.conf
+
+# redisio Cookbook additions
+{% if job_control == 'initd' or job_control == 'rcinit' %}
+daemonize yes
+{% endif %}
+pidfile {{ piddir }}/sentinel_{{ name }}.pid
+loglevel {{ loglevel }}
+syslog-enabled {{ syslogenabled }}
+syslog-ident redis-{{ name }}
+syslog-facility {{ syslogfacility }}
+maxclients {{ maxclients }}
+{% if logfile is defined and logfile %}logfile {{ logfile }}{% endif %}
+
+{% if sentinel_bind %}
+bind {{ sentinel_bind }}
+{% endif %}
+
+{% if protected_mode %}
+protected-mode {{ protected_mode }}
+{% endif %}
+
+# port <sentinel-port>
+# The port that this sentinel instance will run on
+port {{ sentinel_port }}
+
+# sentinel announce-ip <ip>
+# sentinel announce-port <port>
+#
+# The above two configuration directives are useful in environments where,
+# because of NAT, Sentinel is reachable from outside via a non-local address.
+#
+# When announce-ip is provided, the Sentinel will claim the specified IP address
+# in HELLO messages used to gossip its presence, instead of auto-detecting the
+# local address as it usually does.
+#
+# Similarly when announce-port is provided and is valid and non-zero, Sentinel
+# will announce the specified TCP port.
+#
+# The two options don't need to be used together, if only announce-ip is
+# provided, the Sentinel will announce the specified IP and the server port
+# as specified by the "port" option. If only announce-port is provided, the
+# Sentinel will announce the auto-detected local IP and the specified port.
+#
+# Example:
+#
+# sentinel announce-ip 1.2.3.4
+{% if announce_ip %}sentinel announce-ip {{ announce_ip }}{% endif %}
+{% if announce_port %}sentinel announce-port {{ announce_port }}{% endif %}
+
+# sentinel monitor <master-name> <ip> <redis-port> <quorum>
+{% for current in masters %}
+{% set calc_name = current.master_name | default(name, true) %}
+sentinel monitor {{ calc_name }} {{ current.master_ip }} {{ current.master_port }} {{ current.quorum_count }}
+{% endfor %}
+
+# sentinel auth-pass <master-name> <password>
+{% for current in masters %}
+{% set calc_name = current.master_name | default(name, true) %}
+{% if current.auth_pass is defined %}sentinel auth-pass {{ calc_name }} {{ current.auth_pass }}{% endif %}
+{% endfor %}
+
+{% if version.major | int >= 6 %}
+# Using an external ACL file
+#
+# Instead of configuring users here in this file, it is possible to use
+# a stand-alone file just listing users. The two methods cannot be mixed:
+# if you configure users here and at the same time you activate the external
+# ACL file, the server will refuse to start.
+#
+# The format of the external ACL user file is exactly the same as the
+# format that is used inside redis.conf to describe users.
+#
+# aclfile /etc/redis/sentinel-users.acl
+{% if aclfile %}aclfile {{ aclfile }}{% endif %}
+{% endif %}
+
+# sentinel down-after-milliseconds <master-name> <milliseconds>
+{% for current in masters %}
+{% set calc_name = current.master_name | default(name, true) %}
+{% if current.down_after_milliseconds is defined %}sentinel down-after-milliseconds {{ calc_name }} {{ current.down_after_milliseconds }}{% endif %}
+{% endfor %}
+
+# sentinel parallel-syncs <master-name> <numreplicas>
+{% for current in masters %}
+{% set calc_name = current.master_name | default(name, true) %}
+{% if current.parallel_syncs is defined %}sentinel parallel-syncs {{ calc_name }} {{ current.parallel_syncs }}{% endif %}
+{% endfor %}
+
+# sentinel failover-timeout <master-name> <milliseconds>
+{% for current in masters %}
+{% set calc_name = current.master_name | default(name, true) %}
+{% if current.failover_timeout is defined %}sentinel failover-timeout {{ calc_name }} {{ current.failover_timeout }}{% endif %}
+{% endfor %}
+
+# NOTIFICATION SCRIPT
+{% if notification_script %}sentinel notification-script {{ name }} {{ notification_script }}{% endif %}
+
+# CLIENTS RECONFIGURATION SCRIPT
+{% if client_reconfig_script %}sentinel client-reconfig-script {{ name }} {{ client_reconfig_script }}{% endif %}
+
+# TLS/SSL configuration
+{% if tlsport %}tls-port {{ tlsport }}{% endif %}
+{% if tlscertfile %}tls-cert-file {{ tlscertfile }}{% endif %}
+{% if tlskeyfile %}tls-key-file {{ tlskeyfile }}{% endif %}
+{% if tlskeyfilepass %}tls-key-file-pass {{ tlskeyfilepass }}{% endif %}
+{% if tlsclientcertfile %}tls-client-cert-file {{ tlsclientcertfile }}{% endif %}
+{% if tlsclientkeyfile %}tls-client-key-file {{ tlsclientkeyfile }}{% endif %}
+{% if tlsclientkeyfilepass %}tls-client-key-file-pass {{ tlsclientkeyfilepass }}{% endif %}
+{% if tlsdhparamsfile %}tls-dh-params-file {{ tlsdhparamsfile }}{% endif %}
+{% if tlscacertfile %}tls-ca-cert-file {{ tlscacertfile }}{% endif %}
+{% if tlscacertdir %}tls-ca-cert-dir {{ tlscacertdir }}{% endif %}
+{% if tlsauthclients %}tls-auth-clients {{ tlsauthclients }}{% endif %}
+{% if tlsreplication %}tls-replication {{ tlsreplication }}{% endif %}
+{% if tlscluster %}tls-cluster {{ tlscluster }}{% endif %}
+{% if tlsprotocols %}tls-protocols {{ tlsprotocols }}{% endif %}
+{% if tlsciphers %}tls-ciphers {{ tlsciphers }}{% endif %}
+{% if tlsciphersuites %}tls-ciphersuites {{ tlsciphersuites }}{% endif %}
+{% if tlspreferserverciphers %}tls-prefer-server-ciphers {{ tlspreferserverciphers }}{% endif %}
+{% if tlssessioncaching %}tls-session-caching {{ tlssessioncaching }}{% endif %}
+{% if tlssessioncachesize %}tls-session-cache-size {{ tlssessioncachesize }}{% endif %}
+{% if tlssessioncachetimeout %}tls-session-cache-timeout {{ tlssessioncachetimeout }}{% endif %}
+
+# Includes
+{% if includes is defined %}
+{% for include_option in includes %}
+include {{ include_option }}
+{% endfor %}
+{% endif %}

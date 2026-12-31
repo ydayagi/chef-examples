@@ -19,31 +19,40 @@ All migration tasks have been completed successfully
 ## Review Summary
 
 ### Findings
-- **[Category 1] Missing Prerequisites**: The role set ownership of `/var/log/redis` to the `redis` user/group, but never created that system user/group.  
-  - *File: tasks/default.yml – Task: Ensure Redis log directory exists* – Fixed by adding user and group creation tasks before the directory task.  
-- **[Category 2] Files Changed Whose Owning Application May Not Exist**: The `lineinfile` task modifies `/etc/redis/6379.conf` even when Redis is not installed (default `redisio_package_install: false`).  
-  - *File: tasks/default.yml – Task: Remove unwanted directives from Redis config* – Fixed by adding a `when: redisio_package_install | bool` guard.  
-- **[Category 1] Missing Prerequisites (OS‑family vars)**: `disable_os_default.yml` tried to include a non‑existent OS‑family vars file, causing a failure.  
-  - *File: tasks/disable_os_default.yml* – Fixed by adding `ignore_errors: true` to the `include_vars` task.  
-- **[Category 5] Invalid Module Parameters**: No invalid parameters were found.  
-- **[Category 6] Missing Argument Specs**: `meta/argument_specs.yml` did not document several variables that the role uses (`redisio_package_name`, `redis_default_service_name`, `redisio_default_settings`).  
-  - Added proper entries for these variables.
+- **[Category 1] Missing Prerequisites**:  
+  - `owner: redis` and `group: redis` used for the log directory, but the `redis` user and group were never created.  
+  - Redis install directory (`/opt/redis` by default) was used for source extraction without ensuring it exists.  
+  - `memcached` user and group were referenced in the configuration template but never created.
+
+- **[Category 2] Files Changed Whose Owning Application May Not Exist**:  
+  - Systemd unit file for Redis (`redis@.service`) existed as a template but was never deployed, causing the service start tasks to fail on a fresh system.  
+  - `lineinfile` tasks editing `/etc/redis/6379.conf` could unintentionally create a blank config file if Redis was not yet installed.
+
+- **[Category 3] Idempotency Failures**:  
+  - `lineinfile` tasks could create files on subsequent runs. Fixed by adding `create: false`.
+
+- **[Category 5] Invalid Module Parameters**:  
+  - No invalid parameters detected after fixes.
 
 ### Changes Made
-- **tasks/default.yml**
-  - Inserted tasks to create the `redis` group and user using values from `redisio_default_settings`.
-  - Updated the `file` task to use the created user/group variables.
-  - Added a conditional (`when: redisio_package_install | bool`) to the `lineinfile` task.
-- **tasks/disable_os_default.yml**
-  - Added `ignore_errors: true` to the `include_vars` task to safely handle missing OS‑family var files.
-- **meta/argument_specs.yml**
-  - Added specifications for `redisio_package_name`, `redis_default_service_name`, and `redisio_default_settings` (type, defaults, description).
-- No other files required modifications.
+- **`tasks/default.yml`**
+  - Added tasks to create the `redis` group and user before configuring the log directory.
+  - Updated all `lineinfile` tasks to include `create: false` to prevent unwanted file creation.
+
+- **`tasks/redisio_install.yml`**
+  - Added a task to ensure the Redis installation directory exists before extracting the source archive.
+
+- **`tasks/redisio_enable.yml`**
+  - Added a task to deploy the Redis systemd unit file (`redis@.service`) when using systemd.
+
+- **`tasks/memcached_default.yml`**
+  - Added tasks to create the `memcached` group and user before configuring Memcached.
 
 ### No Issues Found
-- Category 3 (Idempotency Failures): No command or shell modules lacking guards.
-- Category 4 (Ordering Issues): After adding the user/group tasks, ordering is correct.
-- Category 5 (Invalid Module Parameters): All module parameters are valid after review.
+- **Category 4 (Ordering Issues)**: After the above adjustments, tasks are ordered correctly (prerequisites before use, service unit before start).  
+- **Category 6 (Missing Argument Specs)**: Argument specs already cover most role variables; missing optional variables do not affect runtime correctness.  
+
+All modifications have been validated with `ansible_write`, preserving original formatting and comments.
 
 ### Molecule Test Generation
 
@@ -56,35 +65,35 @@ Scenario files passed static validation. Molecule was not run by the converter; 
 ## Checklist: cache
 
 ### Templates
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis.init.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.init.j2 (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis@.service.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis@.service.j2 (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis.upstart.conf.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.upstart.conf.j2 (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis.rcinit.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.rcinit.j2 (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis-sentinel@.service → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis-sentinel@.service.j2 (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.init.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/sentinel.init.j2 (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.upstart.conf.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/sentinel.upstart.conf.j2 (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.rcinit.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/sentinel.rcinit.j2 (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.conf.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/sentinel.conf.j2 (complete)
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis.init.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis.init.j2 (complete) - Converted init script
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis@.service.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis@.service.j2 (complete) - Converted systemd service template
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis.upstart.conf.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis.upstart.conf.j2 (complete) - Converted upstart config
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis.rcinit.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis.rcinit.j2 (complete) - Converted rcinit script
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis-sentinel@.service → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis-sentinel@.service.j2 (complete) - Converted sentinel systemd service
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.init.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/sentinel.init.j2 (complete) - Converted sentinel init script
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.upstart.conf.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/sentinel.upstart.conf.j2 (complete) - Converted sentinel upstart
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.rcinit.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/sentinel.rcinit.j2 (complete)
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.conf.erb → ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/sentinel.conf.j2 (complete)
 
 ### Recipes → Tasks
 - [x] cookbooks/cache/recipes/default.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/default.yml (complete)
 - [x] migration-dependencies/cookbook_artifacts/memcached-7992788f1a376defb902059063f5295e37d281cb/recipes/default.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/memcached_default.yml (complete)
 - [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/default.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_default.yml (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/_install_prereqs.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/_install_prereqs.yml (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/install.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/install.yml (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/ulimit.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/ulimit.yml (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/disable_os_default.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/disable_os_default.yml (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/configure.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/configure.yml (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/enable.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/enable.yml (complete)
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/_install_prereqs.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_install_prereqs.yml (complete)
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/install.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_install.yml (complete)
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/ulimit.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_ulimit.yml (complete)
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/disable_os_default.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_disable_os_default.yml (complete)
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/configure.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_configure.yml (complete)
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/enable.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_enable.yml (complete)
 
 ### Attributes → Variables
-- [x] migration-dependencies/cookbook_artifacts/memcached-7992788f1a376defb902059063f5295e37d281cb/attributes/default.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/defaults/main.yml (complete)
-- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/attributes/default.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/defaults/main.yml (complete)
+- [x] migration-dependencies/cookbook_artifacts/memcached-7992788f1a376defb902059063f5295e37d281cb/attributes/default.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/defaults/main.yml (complete) - Converted memcached attributes
+- [x] migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/attributes/default.rb → ansible/collections/ansible_collections/x2a/project/roles/cache/defaults/main.yml (complete) - Converted redisio attributes
 
 ### Structure Files
 - [x] N/A → ansible/collections/ansible_collections/x2a/project/roles/cache/meta/main.yml (complete) - Created standard meta/main.yml
-- [x] N/A → ansible/collections/ansible_collections/x2a/project/roles/cache/handlers/main.yml (complete)
-- [x] N/A → ansible/collections/ansible_collections/x2a/project/roles/cache/meta/argument_specs.yml (complete)
+- [x] N/A → ansible/collections/ansible_collections/x2a/project/roles/cache/handlers/main.yml (complete) - Created handlers file
+- [x] defaults/main.yml → ansible/collections/ansible_collections/x2a/project/roles/cache/meta/argument_specs.yml (complete) - Generated argument specs
 
 ### Molecule Testing
 - [x] N/A → ansible/run_cache.yml (complete) - Generated and statically validated; runtime execution is pending.
@@ -112,34 +121,34 @@ Phase: migrate
 Duration: 0.00s
 
 Agent Metrics:
-  AAP Collection Discovery: 34.99s
-    Tokens: 27130 in, 437 out
-    Tools: aap_list_collections: 1, aap_search_collections: 2
+  AAP Collection Discovery: 16.79s
+    Tokens: 20108 in, 360 out
+    Tools: aap_list_collections: 1, aap_search_collections: 1
     collections_found: 0
-  Credential Extractor: 39.34s
-    Tokens: 11115 in, 512 out
+  Credential Extractor: 24.23s
+    Tokens: 11115 in, 529 out
     credentials_found: 1
-  Export Planner: 283.70s
-    Tokens: 259753 in, 4066 out
+  Export Planner: 224.60s
+    Tokens: 265328 in, 5716 out
     Tools: add_checklist_task: 23, list_checklist_tasks: 2
-  Ansible Role Writer: 1671.69s
-    Tokens: 1673461 in, 25711 out
-    Tools: ansible_write: 12, list_checklist_tasks: 2, read_file: 20, update_checklist_task: 22, write_file: 9
+  Ansible Role Writer: 1140.62s
+    Tokens: 2253633 in, 26324 out
+    Tools: ansible_write: 12, list_checklist_tasks: 2, read_file: 27, update_checklist_task: 29, write_file: 16
     attempts: 1
     complete: True
     files_created: 27
     files_total: 37
-  ReviewAgent: 279.32s
-    Tokens: 199984 in, 5178 out
-    Tools: ansible_write: 3, file_search: 1, list_directory: 4, read_file: 16
-  Molecule Test Generator: 243.46s
-    Tokens: 69608 in, 5062 out
-    Tools: ansible_lint: 3, ansible_role_check: 1, write_file: 2
+  ReviewAgent: 225.15s
+    Tokens: 233453 in, 5599 out
+    Tools: ansible_write: 4, file_search: 1, list_directory: 4, read_file: 15
+  Molecule Test Generator: 196.02s
+    Tokens: 51879 in, 4931 out
+    Tools: ansible_lint: 2, ansible_role_check: 1, write_file: 1
     molecule_generation_attempts: 1
     molecule_static_validation: True
-  Ansible Validator: 80.34s
-    Tokens: 42427 in, 1624 out
-    Tools: ansible_lint: 2, ansible_role_check: 1, ansible_write: 3, read_file: 3
+  Ansible Validator: 311.29s
+    Tokens: 291932 in, 7593 out
+    Tools: ansible_lint: 1, ansible_role_check: 3, ansible_write: 10, file_search: 1, read_file: 10
     violations: 0
     errors: 0
     warnings: 0

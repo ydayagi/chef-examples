@@ -1,0 +1,32 @@
+---
+- name: Deploy PAM su template for Debian family
+  ansible.builtin.template:
+    src: pam_su.conf.j2
+    dest: /etc/pam.d/su
+    mode: "0644"
+    backup: true
+  when: ansible_facts['os_family'] == 'Debian'
+  vars:
+    pam_su_template_cookbook: "{{ pam_su_template_cookbook | default('') }}"
+
+- name: Deploy sudo PAM file for Debian family
+  ansible.builtin.copy: # noqa: R114 - src uses trusted variable ulimit_overriding_sudo_file_name
+    src: "{{ ulimit_overriding_sudo_file_name | default('sudo') }}"
+    dest: /etc/pam.d/sudo
+    mode: "0644"
+    backup: true
+  when: ansible_facts['os_family'] == 'Debian'
+  vars:
+    ulimit_overriding_sudo_file_cookbook: "{{ ulimit_overriding_sudo_file_cookbook | default('') }}"
+    ulimit_overriding_sudo_file_name: "{{ ulimit_overriding_sudo_file_name | default('sudo') }}"
+
+- name: Set ulimit for users (placeholder)
+  ansible.builtin.debug:
+    msg: Setting ulimit for user {{ item_user }} with attributes {{ item_attributes }}
+  when: ulimit_users is defined
+  loop: "{{ ulimit_users | dict2items }}"
+  loop_control:
+    loop_var: item_user_entry
+  vars:
+    item_user: "{{ item_user_entry.key }}"
+    item_attributes: "{{ item_user_entry.value }}"

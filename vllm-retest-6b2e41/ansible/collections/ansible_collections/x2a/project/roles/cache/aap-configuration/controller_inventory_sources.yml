@@ -1,0 +1,10 @@
+---
+controller_inventory_sources:
+  - name: vllm-retest-6b2e41_project_inventory
+    inventory: vllm-retest-6b2e41_inventory
+    organization: MyOrganization
+    source: scm
+    source_project: vllm-retest-6b2e41
+    source_path: ansible/inventory/hosts.yml
+    overwrite: true
+    update_on_launch: true

@@ -1,0 +1,15 @@
+---
+- name: Determine OS default Redis service name
+  ansible.builtin.set_fact:
+    redis_os_service_name: >-
+      {% if ansible_facts['os_family'] == 'Debian' %}redis-server
+      {% elif ansible_facts['os_family'] in ['RedHat', 'Fedora'] %}redis
+      {% else %}{{ omit }}
+      {% endif %}
+
+- name: Stop and disable OS default Redis service
+  ansible.builtin.service:
+    name: "{{ redis_os_service_name }}"
+    state: stopped
+    enabled: false
+  when: redis_os_service_name is defined

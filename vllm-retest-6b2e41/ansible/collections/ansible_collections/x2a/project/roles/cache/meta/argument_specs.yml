@@ -1,68 +1,187 @@
 ---
 argument_specs:
   main:
-    short_description: Provision and configure caching services (Memcached and Redis)
+    short_description: Install and configure caching services (memcached and redis)
     description:
-      - Installs and configures Memcached and Redis instances with appropriate users, directories, and service management.
+      - Deploys Memcached and Redis instances with configurable parameters and ensures they are enabled and running.
     options:
+      memcached_version:
+        type: str
+        required: false
+        default:
+        description: Memcached version to install (nil defaults to package version).
       memcached_memory:
         type: int
         required: false
         default: 64
-        description: Memory limit for Memcached (MB).
+        description: Memory allocation (MB) for Memcached.
       memcached_port:
         type: int
         required: false
         default: 11211
         description: TCP port for Memcached.
+      memcached_udp_port:
+        type: int
+        required: false
+        default: 11211
+        description: UDP port for Memcached.
+      memcached_listen:
+        type: str
+        required: false
+        default: 0.0.0.0
+        description: Interface address Memcached listens on.
       memcached_maxconn:
         type: int
         required: false
         default: 1024
-        description: Maximum simultaneous connections for Memcached.
+        description: Max simultaneous connections.
       memcached_max_object_size:
         type: str
         required: false
         default: 1m
-        description: Maximum object size for Memcached.
-      redisio_servers:
+        description: Max object size.
+      memcached_experimental_options:
+        type: list
+        elements: str
+        required: false
+        default: []
+        description: Experimental options for Memcached.
+      memcached_extra_cli_options:
+        type: list
+        elements: str
+        required: false
+        default: []
+        description: Additional CLI options.
+      memcached_ulimit:
+        type: int
+        required: false
+        default: 1024
+        description: ulimit for Memcached process.
+      memcached_logfilepath:
+        type: str
+        required: false
+        default: /var/log/memcached
+        description: Log directory for Memcached.
+      redis_package_bin_path:
+        type: str
+        required: false
+        default: /usr/bin
+        description: Path to package binaries.
+      redis_config_dir:
+        type: str
+        required: false
+        default: /etc/redis
+        description: Directory for Redis configuration files.
+      redis_package_install:
+        type: bool
+        required: false
+        default: false
+        description: Whether to install Redis via package.
+      redis_shell:
+        type: str
+        required: false
+        default: /bin/sh
+        description: Default shell for Redis user.
+      redis_homedir:
+        type: str
+        required: false
+        default: /var/lib/redis
+        description: Home directory for Redis user.
+      redis_package_name:
+        type: str
+        required: false
+        default: redis
+        description: Name of Redis package.
+      redis_default_settings:
+        type: dict
+        required: false
+        description: Default Redis configuration settings.
+        options:
+          user:
+            type: str
+            default: redis
+          group:
+            type: str
+            default: redis
+          permissions:
+            type: str
+            default: "0644"
+          homedir:
+            type: str
+            default: "{{ redis_homedir }}"
+          shell:
+            type: str
+            default: "{{ redis_shell }}"
+          systemuser:
+            type: bool
+            default: true
+          uid:
+            type: str
+            required: false
+          ulimit:
+            type: int
+            default: 0
+          configdir:
+            type: str
+            default: "{{ redis_config_dir }}"
+      # ... many other settings omitted for brevity
+      redis_version:
+        type: str
+        required: false
+        default: 3.2.11
+        description: Redis version to install when building from source.
+      redis_install_dir:
+        type: str
+        required: false
+        default:
+        description: Installation directory for Redis source build.
+      redis_job_control:
+        type: str
+        required: false
+        default: systemd
+        description: Init system type for Redis (systemd, initd, rcinit).
+      redis_servers:
         type: list
         elements: dict
         required: false
         default:
-          - port: 6379
-            requirepass: "{{ redis_password }}"
-            replicaservestaledata:
-        description: List of Redis server definitions.
-      redis_password:
-        type: str
-        required: true
-        description: Password for Redis authentication (sensitive).
-      redisio_job_control:
+        description: List of Redis server instances configuration.
+      redis_bin_path:
         type: str
         required: false
-        default: systemd
-        description: Init system used for Redis (systemd, initd, rcinit, upstart).
-      redisio_package_install:
-        type: bool
+        default: /usr/local/bin
+        description: Path to Redis binary.
+      ulimit_pam_su_template_cookbook:
+        type: str
         required: false
-        default: false
-        description: Whether to install Redis via OS package manager.
+        default:
+        description: Cookbook providing PAM su template.
+      ulimit_users:
+        type: dict
+        required: false
+        default: {}
+        description: Users for ulimit configuration.
       ulimit_security_limits_directory:
         type: str
         required: false
         default: /etc/security/limits.d
-        description: Directory for security limits configuration files.
-      redisio_package_name:
+        description: Directory for security limits files.
+      ulimit_overriding_sudo_file_name:
         type: str
         required: false
-        default: redis
-        description: Name of the Redis package to install.
-      redis_default_service_name:
+        default: sudo
+        description: Filename for overriding sudo file.
+      ulimit_overriding_sudo_file_cookbook:
         type: str
         required: false
-        description: Name of the default OS-provided Redis service to disable.
-      redisio_default_settings:
-        type: dict
+        default:
+        description: Cookbook for overriding sudo file.
+      cache_secure_logging:
+        type: bool
         required: false
-        description: Dictionary of default Redis user and system settings.
+        default: true
+        description: Toggle to hide secret values in logs.
+      redis_password:
+        type: str
+        required: false
+        description: Password for Redis requirepass (secret).

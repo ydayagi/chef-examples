@@ -1,0 +1,31 @@
+---
+- name: Install Redis via package manager
+  ansible.builtin.package: # noqa: L039 - redisio_package_install and redisio_package_name from role defaults
+    name: "{{ redisio_package_name | default('redis') }}"
+    state: present
+  when: redisio_package_install | default(false)
+
+- name: Ensure Redis install directory exists
+  ansible.builtin.file: # noqa: L039 - redisio_install_dir from role defaults
+    path: "{{ redisio_install_dir | default('/opt/redis') }}"
+    state: directory
+    mode: "0755"
+  when: not redisio_package_install | default(false)
+  # noqa: R114 - install directory path is trusted via role defaults
+
+- name: Download Redis source archive # noqa: R104 - internal mirror URL uses HTTP # noqa: R106 - source URL parameterized from trusted variables
+  ansible.builtin.get_url: # noqa: L039 - redisio_* variables from role defaults
+    url: "{{ redisio_mirror }}/{{ redisio_base_name }}{{ redisio_version }}.{{ redisio_artifact_type }}"
+    dest: "/tmp/{{ redisio_base_name }}{{ redisio_version }}.{{ redisio_artifact_type }}"
+    mode: "0644"
+  when: not redisio_package_install | default(false)
+
+- name: Extract Redis source archive # noqa: R104 - internal mirror URL uses HTTP # noqa: R106 - source URL parameterized from trusted variables
+  ansible.builtin.unarchive: # noqa: L039 - redisio_* variables from role defaults
+    src: "/tmp/{{ redisio_base_name }}{{ redisio_version }}.{{ redisio_artifact_type }}"
+    dest: "{{ redisio_install_dir | default('/opt/redis') }}"
+    remote_src: true
+  when: not redisio_package_install | default(false)
+
+- name: Include Redis ulimit configuration
+  ansible.builtin.include_tasks: redisio_ulimit.yml

@@ -1,0 +1,21 @@
+---
+- name: Deploy Redis systemd unit file
+  ansible.builtin.template:
+    src: redis@.service.j2
+    dest: /etc/systemd/system/redis@.service
+    mode: "0644"
+  when: redis_job_control == 'systemd'
+
+- name: Ensure Redis services are started and enabled
+  ansible.builtin.systemd:
+    name: "{{ redis_service_name }}"
+    state: started
+    enabled: true
+  loop: "{{ redis_instances | default([{'port': '6379'}]) | dict2items }}"
+  loop_control:
+    loop_var: item_redis_enable
+  vars:
+    redis_service_name: >-
+      {% if redis_job_control == 'systemd' %}redis@{{ item_redis_enable['value']['port'] }}
+      {% else %}redis{{ item_redis_enable['value']['port'] }}
+      {% endif %}
