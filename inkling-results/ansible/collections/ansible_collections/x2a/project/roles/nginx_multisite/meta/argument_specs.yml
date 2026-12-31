@@ -1,0 +1,72 @@
+---
+argument_specs:
+  main:
+    short_description: Configure nginx with multiple SSL-enabled virtual hosts and security hardening
+    description:
+      - Installs and configures a single nginx web server hosting multiple SSL-enabled virtual hosts (test.cluster.local, ci.cluster.local, status.cluster.local
+        by default), each serving a static site from its own document root under /opt/server/.
+      - Applies a security-hardening layer including fail2ban, UFW firewall, sysctl hardening and SSH hardening, generates self-signed TLS certificates locally 
+        with openssl, and configures HTTP to HTTPS redirection.
+    options:
+      nginx_multisite_sites:
+        type: dict
+        required: false
+        description: >-
+          Map of virtual host server_name to its configuration. Each value is a
+          dict with `document_root` (str) and `ssl_enabled` (bool).
+        options:
+          document_root:
+            type: str
+            required: true
+            description: Absolute path of the site's document root directory.
+          ssl_enabled:
+            type: bool
+            required: true
+            description: Whether to enable SSL (HTTPS) for the site.
+      nginx_multisite_ssl_certificate_path:
+        type: str
+        required: false
+        default: /etc/ssl/certs
+        description: Directory where generated TLS certificates are stored.
+      nginx_multisite_ssl_private_key_path:
+        type: str
+        required: false
+        default: /etc/ssl/private
+        description: Directory where generated TLS private keys are stored.
+      nginx_multisite_fail2ban_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Whether the fail2ban intrusion-prevention service is enabled.
+      nginx_multisite_ufw_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Whether the UFW firewall rules are applied.
+      nginx_multisite_ssh_disable_root:
+        type: bool
+        required: false
+        default: true
+        description: Whether to disable SSH root login via sshd_config.
+      nginx_multisite_ssh_password_auth:
+        type: bool
+        required: false
+        default: false
+        description: Whether SSH password authentication is allowed.
+      nginx_multisite_web_user:
+        type: str
+        required: false
+        default: www-data
+        description: System user that owns the document roots and serves content.
+      nginx_multisite_web_group:
+        type: str
+        required: false
+        default: www-data
+        description: System group that owns the document roots and serves content.
+      nginx_multisite_secure_logging:
+        type: bool
+        required: false
+        default: true
+        description: >-
+          Hide output of tasks that handle generated TLS private keys.
+          Set to false only for debugging.

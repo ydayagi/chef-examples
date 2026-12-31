@@ -1,0 +1,26 @@
+# Molecule verification for the fastapi_tutorial scenario.
+#
+# The migration plan provided for this task is truncated and contains no
+# "## Pre-flight checks" section (the document ends inside "## Checks for
+# the Migration", mid-sentence). Per the verification contract, checks may
+# only be generated from explicit commands/comments in the plan's
+# pre-flight section, and no other part of the plan may be used as a source
+# of expectations.
+#
+# Consequently, no pre-flight checks are available to translate, and no
+# expected outcomes can be invented. The following items are UNSUPPORTED
+# (not asserted here) because no pre-flight section was provided:
+#   - package presence (python3, python3-pip, python3-venv, git, postgresql,
+#     postgresql-contrib, libpq-dev)
+#   - /opt/fastapi-tutorial checkout, virtualenv, and .env contents
+#   - /etc/systemd/system/fastapi-tutorial.service unit contents
+#   - postgresql / fastapi-tutorial service state
+#   - listening ports 8000 (uvicorn) and 5432 (postgresql)
+#   - HTTP endpoint reachability
+#   - any other migration-plan expectations ("Checks for the Migration" is
+#     not the pre-flight section and is not a valid source of checks)
+
+- name: Verify fastapi_tutorial scenario
+  hosts: all
+  gather_facts: false
+  tasks: []

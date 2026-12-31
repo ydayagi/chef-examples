@@ -1,0 +1,12 @@
+---
+controller_projects:
+- name: inkling-run-3a7c92
+  organization: MyOrganization
+  scm_type: git
+  scm_url: https://github.com/ydayagi/chef-examples.git
+  scm_branch: flpath4738-bedrock
+  scm_update_on_launch: true
+  scm_clean: true
+  scm_delete_on_update: true
+  update_project: true
+  wait: true

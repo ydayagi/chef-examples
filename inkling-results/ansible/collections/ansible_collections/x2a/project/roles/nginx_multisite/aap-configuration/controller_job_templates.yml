@@ -1,0 +1,9 @@
+---
+controller_templates:
+- name: inkling-run-3a7c92_nginx_multisite
+  organization: MyOrganization
+  project: inkling-run-3a7c92
+  job_type: run
+  playbook: ansible/run_nginx_multisite.yml
+  inventory: inkling-run-3a7c92_inventory
+  prevent_instance_group_fallback: false

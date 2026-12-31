@@ -1,0 +1,22 @@
+---
+# argument spec file for x2a.project.cache
+
+argument_specs:
+  main:
+    short_description: Configure caching services (memcached and redis).
+    options:
+      cache_my_variable:
+        type: str
+        description: A simple string argument for demonstration.
+        default: "default_value"
+      requirepass:
+        type: str
+        description: >-
+          Password for the Redis server's requirepass directive. Injected at
+          runtime as an extra variable by the AAP credential type
+          'X2A requirepass 76726dfd5b' (see aap-configuration/
+          controller_credential_types.yml); it is not stored in role defaults.
+          Required on every execution of this role. Supplied via the attached
+          AAP credential (vault_cache_requirepass), never hardcoded.
+        required: true
+        no_log: true

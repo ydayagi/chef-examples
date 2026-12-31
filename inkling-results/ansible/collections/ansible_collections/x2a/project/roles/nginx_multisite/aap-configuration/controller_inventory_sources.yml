@@ -1,0 +1,10 @@
+---
+controller_inventory_sources:
+- name: inkling-run-3a7c92_project_inventory
+  inventory: inkling-run-3a7c92_inventory
+  organization: MyOrganization
+  source: scm
+  source_project: inkling-run-3a7c92
+  source_path: ansible/inventory/hosts.yml
+  overwrite: true
+  update_on_launch: true

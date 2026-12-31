@@ -1,0 +1,47 @@
+---
+- name: Install openssl and ca-certificates packages
+  ansible.builtin.package:
+    name:
+      - openssl
+      - ca-certificates
+    state: present
+
+- name: Ensure ssl-cert group exists
+  ansible.builtin.group:
+    name: ssl-cert
+    state: present
+
+- name: Create SSL certificate directory
+  ansible.builtin.file:
+    path: "{{ nginx_multisite_ssl_certificate_path }}" # noqa: R114 - path from role defaults, not user input
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create SSL private key directory
+  ansible.builtin.file:
+    path: "{{ nginx_multisite_ssl_private_key_path }}" # noqa: R114 - path from role defaults, not user input
+    state: directory
+    owner: root
+    group: ssl-cert
+    mode: "0710"
+
+- name: Generate self-signed SSL certificates for sites
+  ansible.builtin.shell:
+    cmd: |
+      set -e
+      openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+        -keyout "{{ nginx_multisite_ssl_private_key_path }}/{{ item_ssl['key'] }}.key" \
+        -out "{{ nginx_multisite_ssl_certificate_path }}/{{ item_ssl['key'] }}.crt" \
+        -subj "/C=US/ST=Example/L=Example/O=Example Org/OU=IT/CN={{ item_ssl['key'] }}/emailAddress=admin@example.com"
+      chmod 640 "{{ nginx_multisite_ssl_private_key_path }}/{{ item_ssl['key'] }}.key"
+      chown root:ssl-cert "{{ nginx_multisite_ssl_private_key_path }}/{{ item_ssl['key'] }}.key"
+  when: item_ssl['value']['ssl_enabled'] | bool
+  loop: "{{ nginx_multisite_sites | dict2items }}"
+  loop_control:
+    loop_var: item_ssl
+  notify: Reload nginx
+  no_log: "{{ nginx_multisite_secure_logging }}"
+  args:
+    creates: "{{ nginx_multisite_ssl_certificate_path }}/{{ item_ssl['key'] }}.crt"
