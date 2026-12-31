@@ -1,46 +1,69 @@
 ---
-- name: Include Memcached tasks
-  ansible.builtin.import_tasks: memcached_default.yml
-
-- name: Include Redis tasks
-  ansible.builtin.import_tasks: redisio_default.yml
+- name: Include memcached tasks
+  ansible.builtin.include_tasks: memcached_default.yml
 
 - name: Ensure redis group exists
   ansible.builtin.group:
-    name: "{{ redisio_default_settings.group | default('redis') }}"
-    system: "{{ redisio_default_settings.systemuser | default(true) }}"
+    name: redis
+    system: true
     state: present
 
 - name: Ensure redis user exists
   ansible.builtin.user:
-    name: "{{ redisio_default_settings.user | default('redis') }}"
-    group: "{{ redisio_default_settings.group | default('redis') }}"
-    shell: "{{ redisio_default_settings.shell | default('/bin/false') }}"
-    home: "{{ redisio_default_settings.homedir | default('/var/lib/redis') }}"
-    system: "{{ redisio_default_settings.systemuser | default(true) }}"
+    name: redis
+    group: redis
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/redis
     create_home: false
     state: present
 
 - name: Ensure Redis log directory exists
   ansible.builtin.file:
     path: /var/log/redis
-    owner: "{{ redisio_default_settings.user | default('redis') }}"
-    group: "{{ redisio_default_settings.group | default('redis') }}"
+    owner: redis
+    group: redis
     mode: "0755"
     state: directory
     recurse: true
 
-- name: Remove unwanted directives from Redis config
+- name: Include redisio tasks
+  ansible.builtin.include_tasks: redisio_default.yml
+
+- name: Remove unwanted Redis config directives - replica-serve-stale-data
   ansible.builtin.lineinfile:
     path: /etc/redis/6379.conf
-    regexp: "{{ item_redis }}"
+    regexp: ^replica-serve-stale-data.*$
     state: absent
-  loop:
-    - ^replica-serve-stale-data.*$
-    - ^replica-read-only.*$
-    - ^repl-ping-replica-period.*$
-    - ^client-output-buffer-limit.*$
-    - ^replica-priority.*$
-  loop_control:
-    loop_var: item_redis
-  when: redisio_package_install | bool
+    create: false
+
+- name: Remove unwanted Redis config directives - replica-read-only
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^replica-read-only.*$
+    state: absent
+    create: false
+
+- name: Remove unwanted Redis config directives - repl-ping-replica-period
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^repl-ping-replica-period.*$
+    state: absent
+    create: false
+
+- name: Remove unwanted Redis config directives - client-output-buffer-limit
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^client-output-buffer-limit.*$
+    state: absent
+    create: false
+
+- name: Remove unwanted Redis config directives - replica-priority
+  ansible.builtin.lineinfile:
+    path: /etc/redis/6379.conf
+    regexp: ^replica-priority.*$
+    state: absent
+    create: false
+
+- name: Include redisio enable tasks
+  ansible.builtin.include_tasks: redisio_enable.yml

@@ -1,0 +1,23 @@
+---
+- name: Configure Redis instances
+  ansible.builtin.template: # noqa: R114 - dest uses trusted loop variable
+    src: redis.conf.j2
+    dest: /etc/redis/{{ item_redis['port'] }}.conf
+    mode: "0644"
+    backup: true
+  loop: "{{ redis_instances | default([{'port': '6379'}]) | dict2items }}"
+  loop_control:
+    loop_var: item_redis
+  vars:
+    redis_version: "{{ redis_version | default('') }}"
+    redis_default_settings: "{{ redis_default_settings | default({}) }}"
+    redis_base_piddir: "{{ redis_base_piddir | default('/var/run/redis') }}"
+
+- name: Ensure Redis service is enabled and started (systemd)
+  ansible.builtin.systemd:
+    name: redis@{{ item_redis['port'] }}
+    state: started
+    enabled: true
+  loop: "{{ redis_instances | default([{'port': '6379'}]) | dict2items }}"
+  loop_control:
+    loop_var: item_redis

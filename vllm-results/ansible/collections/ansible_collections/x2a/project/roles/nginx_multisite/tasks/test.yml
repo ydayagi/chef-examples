@@ -1,0 +1,4 @@
+---
+- name: Test sed command
+  ansible.builtin.command:
+    cmd: sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config

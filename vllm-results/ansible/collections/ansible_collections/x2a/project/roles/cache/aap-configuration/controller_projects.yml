@@ -1,0 +1,12 @@
+---
+controller_projects:
+  - name: vllm-retest-6b2e41
+    organization: MyOrganization
+    scm_type: git
+    scm_url: https://github.com/ydayagi/chef-examples.git
+    scm_branch: flpath4738-vllmtest
+    scm_update_on_launch: true
+    scm_clean: true
+    scm_delete_on_update: true
+    update_project: true
+    wait: true

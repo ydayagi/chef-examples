@@ -4,7 +4,42 @@
     name: memcached
     state: present
 
-- name: Ensure memcached service is enabled and started
+- name: Ensure memcached group exists
+  ansible.builtin.group:
+    name: memcached
+    system: true
+    state: present
+
+- name: Ensure memcached user exists
+  ansible.builtin.user:
+    name: memcached
+    group: memcached
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/memcached
+    create_home: false
+    state: present
+
+- name: Configure memcached (placeholder - implement config template)
+  ansible.builtin.template:
+    src: memcached.conf.j2
+    dest: /etc/memcached.conf
+    mode: "0644"
+    backup: true
+  vars:
+    memcached_memory: "{{ memcached_memory | default(64) }}"
+    memcached_port: "{{ memcached_port | default(11211) }}"
+    memcached_udp_port: "{{ memcached_udp_port | default(11211) }}"
+    memcached_listen: "{{ memcached_listen | default('127.0.0.1') }}"
+    memcached_maxconn: "{{ memcached_maxconn | default(1024) }}"
+    memcached_user: "{{ memcached_user | default('memcached') }}"
+    memcached_max_object_size: "{{ memcached_max_object_size | default('1m') }}"
+    memcached_threads: "{{ memcached_threads | default(4) }}"
+    memcached_experimental_options: "{{ memcached_experimental_options | default('') }}"
+    memcached_extra_cli_options: "{{ memcached_extra_cli_options | default('') }}"
+    memcached_ulimit: "{{ memcached_ulimit | default(1024) }}"
+
+- name: Ensure memcached service is started and enabled
   ansible.builtin.service:
     name: memcached
     state: started

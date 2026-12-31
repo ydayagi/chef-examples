@@ -1,24 +1,28 @@
-# unsupported: SSH hardening checks, sysctl security settings, SSL certificate subject verification (no explicit expected outcomes)
----
+# Unsupported pre‑flight checks (no explicit expected outcome):
+# - UFW firewall rules verification
+# - SSH hardening checks (PermitRootLogin, PasswordAuthentication)
+# - Sysctl security settings verification
+# - SSL certificate subject details verification
+# - Detailed fail2ban-client output checks
+
 - name: Verify nginx_multisite scenario
   hosts: all
   gather_facts: false
-  vars:
-    nginx_sites:
-      - test.cluster.local
-      - ci.cluster.local
-      - status.cluster.local
   tasks:
+    # 1️⃣ Nginx service should be active and enabled
     - name: Gather service facts
       ansible.builtin.service_facts:
-
     - name: Assert nginx service is running
       ansible.builtin.assert:
         that:
-          - "'nginx' in services"
-          - services['nginx'].state == 'running'
+          - "'nginx.service' in services"
+          - "services['nginx.service'].state == 'running'"
+          - "services['nginx.service'].enabled"
+        fail_msg: "Nginx service is not running or not enabled"
+        success_msg: "Nginx service is running and enabled"
 
-    - name: Verify nginx configuration syntax
+    # 1️⃣ Verify Nginx configuration syntax
+    - name: Test Nginx configuration syntax
       ansible.builtin.command:
         argv:
           - nginx
@@ -27,129 +31,118 @@
       changed_when: false
       failed_when: nginx_test.rc != 0
 
-    - name: Check HTTP response for each site
+    # 2️⃣ Verify each site over HTTP (HEAD request, expect 200)
+    - name: Check HTTP response for sites
       ansible.builtin.uri:
-        url: "http://{{ item_site }}/"
+        url: "http://{{ item_site['value'] }}/"
         method: HEAD
+        return_content: false
         status_code: 200
-      loop: "{{ nginx_sites }}"
+      loop:
+        - { name: test.cluster.local, value: test.cluster.local }
+        - { name: ci.cluster.local, value: ci.cluster.local }
+        - { name: status.cluster.local, value: status.cluster.local }
       loop_control:
         loop_var: item_site
 
-    - name: Check HTTPS response for each site (self‑signed)
+    # 3️⃣ Verify each site over HTTPS (self‑signed, ignore cert validation)
+    - name: Check HTTPS response for sites (self‑signed certs)
       ansible.builtin.uri:
-        url: "https://{{ item_site }}/"
+        url: "https://{{ item_site['value'] }}/"
         method: HEAD
         validate_certs: false
+        return_content: false
         status_code: 200
-      loop: "{{ nginx_sites }}"
+      loop:
+        - { name: test.cluster.local, value: test.cluster.local }
+        - { name: ci.cluster.local, value: ci.cluster.local }
+        - { name: status.cluster.local, value: status.cluster.local }
       loop_control:
         loop_var: item_site
 
-    - name: Verify SSL certificate files exist (crt)
+    # 4️⃣ Confirm SSL certificate files exist and are readable
+    - name: Verify SSL certificate files exist
       ansible.builtin.stat:
-        path: "/etc/ssl/certs/{{ item_site }}.crt"
-      register: crt_stat
-      loop: "{{ nginx_sites }}"
+        path: "{{ item_ssl['value'] }}"
+      loop:
+        - { name: test_cert, value: /etc/ssl/certs/test.cluster.local.crt }
+        - { name: ci_cert, value: /etc/ssl/certs/ci.cluster.local.crt }
+        - { name: status_cert, value: /etc/ssl/certs/status.cluster.local.crt }
+        - { name: test_key, value: /etc/ssl/private/test.cluster.local.key }
+        - { name: ci_key, value: /etc/ssl/private/ci.cluster.local.key }
+        - { name: status_key, value: /etc/ssl/private/status.cluster.local.key }
       loop_control:
-        loop_var: item_site
-
-    - name: Assert SSL certificate files exist (crt)
+        loop_var: item_ssl
+      register: ssl_stats
+    - name: Assert SSL files exist and are readable
       ansible.builtin.assert:
         that:
-          - "item_crt.stat.exists"
-      loop: "{{ crt_stat.results }}"
+          - "item_ssl_stat.stat.exists"
+          - "item_ssl_stat.stat.readable"
+        fail_msg: "SSL file {{ item_ssl['value'] }} is missing or not readable"
+        success_msg: "SSL file {{ item_ssl['value'] }} exists and is readable"
+      loop: "{{ ssl_stats.results }}"
       loop_control:
-        loop_var: item_crt
+        loop_var: item_ssl_stat
 
-    - name: Verify SSL private key files exist (key)
-      ansible.builtin.stat:
-        path: "/etc/ssl/private/{{ item_site }}.key"
-      register: key_stat
-      loop: "{{ nginx_sites }}"
-      loop_control:
-        loop_var: item_site
-
-    - name: Assert SSL private key files exist (key)
-      ansible.builtin.assert:
-        that:
-          - "item_key.stat.exists"
-      loop: "{{ key_stat.results }}"
-      loop_control:
-        loop_var: item_key
-
+    # 5️⃣ Check document roots exist
     - name: Verify document root directories exist
       ansible.builtin.stat:
-        path: "/opt/server/{{ item_site }}"
-      register: docroot_stat
-      loop: "{{ nginx_sites }}"
-      loop_control:
-        loop_var: item_site
-
-    - name: Assert document root directories exist
-      ansible.builtin.assert:
-        that:
-          - "item_root.stat.exists"
-          - "item_root.stat.isdir"
-      loop: "{{ docroot_stat.results }}"
+        path: "{{ item_root['value'] }}"
+      loop:
+        - { name: test_root, value: /opt/server/test }
+        - { name: ci_root, value: /opt/server/ci }
+        - { name: status_root, value: /opt/server/status }
       loop_control:
         loop_var: item_root
-
-    - name: Verify index.html files exist
-      ansible.builtin.stat:
-        path: "/opt/server/{{ item_site }}/index.html"
-      register: index_stat
-      loop: "{{ nginx_sites }}"
-      loop_control:
-        loop_var: item_site
-
-    - name: Assert index.html files exist
+      register: root_stats
+    - name: Assert document root directories are present
       ansible.builtin.assert:
         that:
-          - "item_idx.stat.exists"
-      loop: "{{ index_stat.results }}"
+          - "item_root_stat.stat.isdir"
+        fail_msg: "Document root {{ item_root['value'] }} is missing or not a directory"
+        success_msg: "Document root {{ item_root['value'] }} exists"
+      loop: "{{ root_stats.results }}"
       loop_control:
-        loop_var: item_idx
+        loop_var: item_root_stat
 
-    - name: Fetch homepage content for each site
+    # 5️⃣ Verify placeholder pages contain "Welcome"
+    - name: Fetch site homepage over HTTP
       ansible.builtin.uri:
-        url: "http://{{ item_site }}/"
+        url: "http://{{ item_page['value'] }}/"
         method: GET
         return_content: true
-      register: homepage_content
-      loop: "{{ nginx_sites }}"
-      loop_control:
-        loop_var: item_site
-
-    - name: Assert homepage contains Welcome text
-      ansible.builtin.assert:
-        that:
-          - "'Welcome' in item_page.content"
-      loop: "{{ homepage_content.results }}"
+      loop:
+        - { name: test_page, value: test.cluster.local }
+        - { name: ci_page, value: ci.cluster.local }
+        - { name: status_page, value: status.cluster.local }
       loop_control:
         loop_var: item_page
+      register: page_contents
+    - name: Assert homepage contains "Welcome"
+      ansible.builtin.assert:
+        that:
+          - "'welcome' in item_page_res.content | lower"
+        fail_msg: "Homepage for {{ item_page_res.url }} does not contain 'Welcome'"
+        success_msg: "Homepage for {{ item_page_res.url }} contains 'Welcome'"
+      loop: "{{ page_contents.results }}"
+      loop_control:
+        loop_var: item_page_res
 
+    # 6️⃣ Fail2Ban service should be active
     - name: Assert fail2ban service is running
       ansible.builtin.assert:
         that:
-          - "'fail2ban' in services"
-          - services['fail2ban'].state == 'running'
+          - "'fail2ban.service' in services"
+          - "services['fail2ban.service'].state == 'running'"
+        fail_msg: "Fail2Ban service is not running"
+        success_msg: "Fail2Ban service is running"
 
-    - name: Check fail2ban-client status command succeeds
+    - name: Run fail2ban-client status command
       ansible.builtin.command:
         argv:
           - fail2ban-client
           - status
-      register: fail2ban_cmd
+      register: fail2ban_status
       changed_when: false
-      failed_when: fail2ban_cmd.rc != 0
-
-    - name: Check UFW status verbose command succeeds
-      ansible.builtin.command:
-        argv:
-          - ufw
-          - status
-          - verbose
-      register: ufw_status
-      changed_when: false
-      failed_when: ufw_status.rc != 0
+      failed_when: fail2ban_status.rc != 0

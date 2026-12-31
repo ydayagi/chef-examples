@@ -126,85 +126,85 @@
       "source_path": "N/A",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/handlers/main.yml",
       "status": "complete",
-      "description": "Role handlers",
-      "notes": ""
+      "description": "Role handlers file",
+      "notes": "Created handlers file"
     },
     {
       "category": "structure",
-      "source_path": "N/A",
+      "source_path": "defaults/main.yml",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/meta/argument_specs.yml",
       "status": "complete",
-      "description": "Argument specs for role",
-      "notes": ""
+      "description": "Argument specs generated from defaults",
+      "notes": "Generated argument specs"
     },
     {
       "category": "templates",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis.init.erb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.init.j2",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis.init.j2",
       "status": "complete",
       "description": "Redis init script template",
-      "notes": ""
+      "notes": "Converted init script"
     },
     {
       "category": "templates",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis@.service.erb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis@.service.j2",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis@.service.j2",
       "status": "complete",
       "description": "Redis systemd unit template",
-      "notes": ""
+      "notes": "Converted systemd service template"
     },
     {
       "category": "templates",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis.upstart.conf.erb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.upstart.conf.j2",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis.upstart.conf.j2",
       "status": "complete",
-      "description": "Redis Upstart config template",
-      "notes": ""
+      "description": "Redis upstart config template",
+      "notes": "Converted upstart config"
     },
     {
       "category": "templates",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis.rcinit.erb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis.rcinit.j2",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis.rcinit.j2",
       "status": "complete",
-      "description": "Redis rcinit template",
-      "notes": ""
+      "description": "Redis rcinit script template",
+      "notes": "Converted rcinit script"
     },
     {
       "category": "templates",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/redis-sentinel@.service",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/redis-sentinel@.service.j2",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/redis-sentinel@.service.j2",
       "status": "complete",
       "description": "Redis sentinel systemd unit template",
-      "notes": ""
+      "notes": "Converted sentinel systemd service"
     },
     {
       "category": "templates",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.init.erb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/sentinel.init.j2",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/sentinel.init.j2",
       "status": "complete",
-      "description": "Redis sentinel init template",
-      "notes": ""
+      "description": "Sentinel init script template",
+      "notes": "Converted sentinel init script"
     },
     {
       "category": "templates",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.upstart.conf.erb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/sentinel.upstart.conf.j2",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/sentinel.upstart.conf.j2",
       "status": "complete",
-      "description": "Sentinel Upstart config",
-      "notes": ""
+      "description": "Sentinel upstart config template",
+      "notes": "Converted sentinel upstart"
     },
     {
       "category": "templates",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.rcinit.erb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/sentinel.rcinit.j2",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/sentinel.rcinit.j2",
       "status": "complete",
-      "description": "Sentinel rcinit template",
+      "description": "Sentinel rcinit script template",
       "notes": ""
     },
     {
       "category": "templates",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/templates/default/sentinel.conf.erb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/sentinel.conf.j2",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/templates/default/sentinel.conf.j2",
       "status": "complete",
       "description": "Sentinel configuration template",
       "notes": ""
@@ -214,23 +214,23 @@
       "source_path": "migration-dependencies/cookbook_artifacts/memcached-7992788f1a376defb902059063f5295e37d281cb/attributes/default.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/defaults/main.yml",
       "status": "complete",
-      "description": "Memcached default attributes",
-      "notes": ""
+      "description": "Memcached attributes to Ansible defaults",
+      "notes": "Converted memcached attributes"
     },
     {
       "category": "attributes",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/attributes/default.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/defaults/main.yml",
       "status": "complete",
-      "description": "Redisio default attributes",
-      "notes": ""
+      "description": "RedisIO attributes to Ansible defaults",
+      "notes": "Converted redisio attributes"
     },
     {
       "category": "recipes",
       "source_path": "cookbooks/cache/recipes/default.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/default.yml",
       "status": "complete",
-      "description": "Cache default recipe",
+      "description": "Cache default recipe tasks",
       "notes": ""
     },
     {
@@ -238,7 +238,7 @@
       "source_path": "migration-dependencies/cookbook_artifacts/memcached-7992788f1a376defb902059063f5295e37d281cb/recipes/default.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/memcached_default.yml",
       "status": "complete",
-      "description": "Memcached default recipe",
+      "description": "Memcached default recipe tasks",
       "notes": ""
     },
     {
@@ -246,55 +246,55 @@
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/default.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_default.yml",
       "status": "complete",
-      "description": "Redisio default recipe",
+      "description": "RedisIO default recipe tasks",
       "notes": ""
     },
     {
       "category": "recipes",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/_install_prereqs.rb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/_install_prereqs.yml",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_install_prereqs.yml",
       "status": "complete",
-      "description": "Redisio install prerequisites",
+      "description": "RedisIO install prerequisites recipe",
       "notes": ""
     },
     {
       "category": "recipes",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/install.rb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/install.yml",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_install.yml",
       "status": "complete",
-      "description": "Redisio install recipe",
+      "description": "RedisIO install recipe",
       "notes": ""
     },
     {
       "category": "recipes",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/ulimit.rb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/ulimit.yml",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_ulimit.yml",
       "status": "complete",
-      "description": "Redisio ulimit recipe",
+      "description": "RedisIO ulimit recipe",
       "notes": ""
     },
     {
       "category": "recipes",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/disable_os_default.rb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/disable_os_default.yml",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_disable_os_default.yml",
       "status": "complete",
-      "description": "Redisio disable OS default recipe",
+      "description": "RedisIO disable OS default recipe",
       "notes": ""
     },
     {
       "category": "recipes",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/configure.rb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/configure.yml",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_configure.yml",
       "status": "complete",
-      "description": "Redisio configure recipe",
+      "description": "RedisIO configure recipe",
       "notes": ""
     },
     {
       "category": "recipes",
       "source_path": "migration-dependencies/cookbook_artifacts/redisio-cac70a2ec9102cac4f5391358c8565d244f5d4db/recipes/enable.rb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/enable.yml",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/cache/tasks/redisio_enable.yml",
       "status": "complete",
-      "description": "Redisio enable recipe",
+      "description": "RedisIO enable recipe",
       "notes": ""
     }
   ]

@@ -4,6 +4,7 @@
     name:
       - fail2ban
       - ufw
+      - openssh-server
     state: present
 
 - name: Ensure fail2ban service is enabled and started
@@ -12,43 +13,84 @@
     enabled: true
     state: started
 
-- name: Deploy Fail2Ban jail configuration
+- name: Deploy fail2ban configuration
   ansible.builtin.template:
     src: fail2ban.jail.local.j2
     dest: /etc/fail2ban/jail.local
     mode: "0644"
     backup: true
   notify: Restart fail2ban
+# UFW default deny
 
-- name: Set UFW default deny policy
-  ansible.builtin.command:
-    cmd: "ufw --force default deny"
-  changed_when: result_ufw_default_deny.rc == 0
-  register: result_ufw_default_deny
+- name: Check ufw default deny status
+  ansible.builtin.shell:
+    cmd: "ufw status | grep -q 'Default: deny'"
+  changed_when: false
+  register: ufw_default_deny_check
+  ignore_errors: true
 
-- name: Allow SSH through UFW
+- name: Set ufw default deny
   ansible.builtin.command:
-    cmd: "ufw allow ssh"
-  changed_when: result_ufw_ssh.rc == 0
-  register: result_ufw_ssh
+    cmd: ufw --force default deny
+  when: ufw_default_deny_check.rc != 0 # noqa: L039 - variable defined by prior task register
 
-- name: Allow HTTP through UFW
-  ansible.builtin.command:
-    cmd: "ufw allow http"
-  changed_when: result_ufw_http.rc == 0
-  register: result_ufw_http
+# UFW allow ssh
 
-- name: Allow HTTPS through UFW
-  ansible.builtin.command:
-    cmd: "ufw allow https"
-  changed_when: result_ufw_https.rc == 0
-  register: result_ufw_https
+- name: Check ufw allow ssh status
+  ansible.builtin.shell:
+    cmd: "ufw status | grep -q '22/tcp'"
+  changed_when: false
+  register: ufw_allow_ssh_check
+  ignore_errors: true
 
-- name: Enable UFW
+- name: Allow ssh through ufw
   ansible.builtin.command:
-    cmd: "ufw --force enable"
-  changed_when: result_ufw_enable.rc == 0
-  register: result_ufw_enable
+    cmd: ufw allow ssh
+  when: ufw_allow_ssh_check.rc != 0 # noqa: L039 - variable defined by prior task register
+
+# UFW allow http
+
+- name: Check ufw allow http status
+  ansible.builtin.shell:
+    cmd: "ufw status | grep -q '80/tcp'"
+  changed_when: false
+  register: ufw_allow_http_check
+  ignore_errors: true
+
+- name: Allow http through ufw
+  ansible.builtin.command:
+    cmd: ufw allow http
+  when: ufw_allow_http_check.rc != 0 # noqa: L039 - variable defined by prior task register
+
+# UFW allow https
+
+- name: Check ufw allow https status
+  ansible.builtin.shell:
+    cmd: "ufw status | grep -q '443/tcp'"
+  changed_when: false
+  register: ufw_allow_https_check
+  ignore_errors: true
+
+- name: Allow https through ufw
+  ansible.builtin.command:
+    cmd: ufw allow https
+  when: ufw_allow_https_check.rc != 0 # noqa: L039 - variable defined by prior task register
+
+# UFW enable
+
+- name: Check ufw enabled status
+  ansible.builtin.shell:
+    cmd: "ufw status | grep -q 'Status: active'"
+  changed_when: false
+  register: ufw_enabled_check
+  ignore_errors: true
+
+- name: Enable ufw
+  ansible.builtin.command:
+    cmd: ufw --force enable
+  when: ufw_enabled_check.rc != 0 # noqa: L039 - variable defined by prior task register
+
+# Deploy sysctl security configuration
 
 - name: Deploy sysctl security configuration
   ansible.builtin.template:
@@ -57,22 +99,37 @@
     mode: "0644"
     backup: true
   notify: Reload sysctl
+# SSH hardening - disable root login
 
-- name: Disable root SSH login if required
+- name: Check if root login is already disabled
   ansible.builtin.command:
-    cmd: "sed -i 's/^#\\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config" # noqa: command-instead-of-module,no-changed-when - using sed for in-place edit
-  when: security_ssh_disable_root | bool
+    cmd: grep -q '^PermitRootLogin no' /etc/ssh/sshd_config
+  changed_when: false
+  register: ssh_root_login_check
+  ignore_errors: true
+
+- name: Disable root login via SSH
+  ansible.builtin.command:
+    cmd: sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+  when: ssh_root_login_check.rc != 0
+  notify: Restart ssh
+# SSH hardening - disable password authentication
+
+- name: Check if password authentication is already disabled
+  ansible.builtin.command:
+    cmd: grep -q '^PasswordAuthentication no' /etc/ssh/sshd_config
+  changed_when: false
+  register: ssh_password_auth_check
+  ignore_errors: true
+
+- name: Disable password authentication via SSH
+  ansible.builtin.command:
+    cmd: sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+  when: ssh_password_auth_check.rc != 0
   notify: Restart ssh
 
-- name: Disable SSH password authentication if required
-  ansible.builtin.command:
-    cmd: "sed -i 's/^#\\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config" # noqa: command-instead-of-module,no-changed-when - using sed for in-place edit
-  when: not (security_ssh_password_auth | bool)
-  notify: Restart ssh
-
-- name: Ensure ssh service handler is defined (no action needed)
+- name: Ensure ssh service is started and enabled
   ansible.builtin.service:
     name: ssh
-    state: stopped
-    enabled: false
-  when: false
+    state: started
+    enabled: true

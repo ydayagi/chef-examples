@@ -1,18 +1,22 @@
 ---
+- name: Update apt cache on Debian/Ubuntu
+  ansible.builtin.apt:
+    update_cache: true
+    state: present
+  when: ansible_facts['os_family'] == 'Debian'
+
 - name: Include Redis install prerequisites
-  ansible.builtin.include_tasks: _install_prereqs.yml
+  ansible.builtin.include_tasks: redisio_install_prereqs.yml # noqa: L039 - redisio_package_install from role defaults
+  when: not redisio_package_install | default(false)
 
-- name: Include Redis installation tasks
-  ansible.builtin.include_tasks: install.yml
+- name: Include Redis install tasks
+  ansible.builtin.include_tasks: redisio_install.yml # noqa: L039 - redisio_bypass_setup from role defaults
+  when: not redisio_bypass_setup | default(false)
 
-- name: Include Redis ulimit configuration
-  ansible.builtin.include_tasks: ulimit.yml
+- name: Include Redis disable OS default service tasks
+  ansible.builtin.include_tasks: redisio_disable_os_default.yml # noqa: L039 - redisio_bypass_setup from role defaults
+  when: not redisio_bypass_setup | default(false)
 
-- name: Disable OS default Redis service if present
-  ansible.builtin.include_tasks: disable_os_default.yml
-
-- name: Configure Redis instances
-  ansible.builtin.include_tasks: configure.yml
-
-- name: Enable Redis services
-  ansible.builtin.include_tasks: enable.yml
+- name: Include Redis configure tasks
+  ansible.builtin.include_tasks: redisio_configure.yml # noqa: L039 - redisio_bypass_setup from role defaults
+  when: not redisio_bypass_setup | default(false)

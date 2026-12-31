@@ -1,9 +1,4 @@
 ---
-- name: Reload nginx
-  ansible.builtin.service:
-    name: nginx
-    state: restarted
-
 - name: Restart fail2ban
   ansible.builtin.service:
     name: fail2ban
@@ -11,10 +6,14 @@
 
 - name: Reload sysctl
   ansible.builtin.command:
-    cmd: "sysctl -p /etc/sysctl.d/99-security.conf"
-  changed_when: true
+    cmd: sysctl -p /etc/sysctl.d/99-security.conf
 
 - name: Restart ssh
   ansible.builtin.service:
     name: ssh
     state: restarted
+
+- name: Reload nginx
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded

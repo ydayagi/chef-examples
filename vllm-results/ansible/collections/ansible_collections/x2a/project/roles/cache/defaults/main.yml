@@ -11,31 +11,23 @@ memcached_experimental_options: []
 memcached_extra_cli_options: []
 memcached_ulimit: 1024
 memcached_logfilepath: /var/log/memcached
-# Redis defaults (from attributes)
-redisio_package_install: false
-redisio_package_name: redis
-redisio_bin_path: /usr/local/bin
-redisio_safe_install: true
-redisio_bypass_setup: false
-redisio_mirror: http://download.redis.io/releases/
-redisio_base_name: redis-
-redisio_artifact_type: tar.gz
-redisio_base_piddir: /var/run/redis
-redisio_version: 3.2.11
-redisio_install_dir:
-redisio_job_control: systemd
-redisio_init_d_required_start: []
-redisio_init_d_required_stop: []
-redisio_default_settings:
+# Redis defaults
+redis_package_bin_path: /usr/bin
+redis_config_dir: /etc/redis
+redis_package_install: false
+redis_shell: /bin/sh
+redis_homedir: /var/lib/redis
+redis_package_name: redis
+redis_default_settings:
   user: redis
   group: redis
   permissions: "0644"
-  homedir: /var/lib/redis
-  shell: /bin/false
+  homedir: "{{ redis_homedir }}"
+  shell: "{{ redis_shell }}"
   systemuser: true
   uid:
   ulimit: 0
-  configdir: /etc/redis
+  configdir: "{{ redis_config_dir }}"
   name:
   tcpbacklog: "511"
   address:
@@ -130,13 +122,19 @@ redisio_default_settings:
   tlssessioncaching:
   tlssessioncachesize:
   tlssessioncachetimeout:
-redisio_servers:
-  - port: 6379
-    requirepass: "{{ redis_password }}"
-    replicaservestaledata:
-# Ulimit defaults
+redis_version: 3.2.11
+redis_install_dir:
+redis_job_control: systemd
+redis_init_d:
+  required_start: []
+  required_stop: []
+redis_servers:
+redis_bin_path: /usr/local/bin
+# ulimit attributes
 ulimit_pam_su_template_cookbook:
 ulimit_users: {}
 ulimit_security_limits_directory: /etc/security/limits.d
-ulimit_ulimit_overriding_sudo_file_name: sudo
-ulimit_ulimit_overriding_sudo_file_cookbook:
+ulimit_overriding_sudo_file_name: sudo
+ulimit_overriding_sudo_file_cookbook:
+# Secret handling toggle
+cache_secure_logging: true

@@ -1,0 +1,4 @@
+---
+controller_inventories:
+  - name: vllm-retest-6b2e41_inventory
+    organization: MyOrganization

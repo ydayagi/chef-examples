@@ -83,18 +83,18 @@
     },
     {
       "category": "structure",
-      "source_path": "N/A",
+      "source_path": "cookbooks/nginx-multisite/metadata.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/meta/main.yml",
       "status": "complete",
-      "description": "Role metadata file",
-      "notes": "Created standard meta/main.yml"
+      "description": "Role metadata generated from metadata.rb",
+      "notes": ""
     },
     {
       "category": "structure",
       "source_path": "N/A",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/handlers/main.yml",
       "status": "complete",
-      "description": "Handler definitions",
+      "description": "Handlers file",
       "notes": ""
     },
     {
@@ -102,15 +102,7 @@
       "source_path": "defaults/main.yml",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/meta/argument_specs.yml",
       "status": "complete",
-      "description": "Argument specs generated from defaults",
-      "notes": ""
-    },
-    {
-      "category": "attributes",
-      "source_path": "cookbooks/nginx-multisite/attributes/default.rb",
-      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/defaults/main.yml",
-      "status": "complete",
-      "description": "Convert Chef attributes to Ansible defaults",
+      "description": "Argument specs based on defaults",
       "notes": ""
     },
     {
@@ -118,7 +110,7 @@
       "source_path": "cookbooks/nginx-multisite/templates/default/fail2ban.jail.local.erb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/templates/fail2ban.jail.local.j2",
       "status": "complete",
-      "description": "Fail2Ban jail config template",
+      "description": "Fail2Ban jail local template",
       "notes": ""
     },
     {
@@ -126,7 +118,7 @@
       "source_path": "cookbooks/nginx-multisite/templates/default/nginx.conf.erb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/templates/nginx.conf.j2",
       "status": "complete",
-      "description": "Nginx main config template",
+      "description": "Nginx main config",
       "notes": ""
     },
     {
@@ -134,7 +126,7 @@
       "source_path": "cookbooks/nginx-multisite/templates/default/security.conf.erb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/templates/security.conf.j2",
       "status": "complete",
-      "description": "Nginx security config template",
+      "description": "Nginx security config",
       "notes": ""
     },
     {
@@ -150,7 +142,15 @@
       "source_path": "cookbooks/nginx-multisite/templates/default/sysctl-security.conf.erb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/templates/sysctl-security.conf.j2",
       "status": "complete",
-      "description": "Sysctl security config template",
+      "description": "Sysctl security config",
+      "notes": ""
+    },
+    {
+      "category": "attributes",
+      "source_path": "cookbooks/nginx-multisite/attributes/default.rb",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/defaults/main.yml",
+      "status": "complete",
+      "description": "Default attributes converted to Ansible defaults",
       "notes": ""
     },
     {
@@ -174,7 +174,7 @@
       "source_path": "cookbooks/nginx-multisite/recipes/nginx.rb",
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/tasks/nginx.yml",
       "status": "complete",
-      "description": "Nginx setup tasks",
+      "description": "Nginx installation and config tasks",
       "notes": ""
     },
     {
@@ -191,6 +191,14 @@
       "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/tasks/sites.yml",
       "status": "complete",
       "description": "Site configuration tasks",
+      "notes": ""
+    },
+    {
+      "category": "structure",
+      "source_path": "N/A",
+      "target_path": "ansible/collections/ansible_collections/x2a/project/roles/nginx_multisite/meta/main.yml",
+      "status": "complete",
+      "description": "Created standard meta/main.yml",
       "notes": ""
     }
   ]
