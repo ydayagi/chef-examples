@@ -1,0 +1,51 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure Nginx multisite with security hardening
+    description:
+      - Deploy Nginx with multiple HTTPS sites, configure Fail2Ban, UFW firewall, SSH hardening, and sysctl security settings.
+    options:
+      nginx_multisite_sites:
+        type: dict
+        required: false
+        default:
+          test.cluster.local:
+            document_root: /opt/server/test
+            ssl_enabled: true
+          ci.cluster.local:
+            document_root: /opt/server/ci
+            ssl_enabled: true
+          status.cluster.local:
+            document_root: /opt/server/status
+            ssl_enabled: true
+        description: Mapping of site hostnames to their document root and SSL enable flag.
+      nginx_multisite_ssl_certificate_path:
+        type: str
+        required: false
+        default: /etc/ssl/certs
+        description: Base path for SSL certificate files.
+      nginx_multisite_ssl_private_key_path:
+        type: str
+        required: false
+        default: /etc/ssl/private
+        description: Base path for SSL private key files.
+      nginx_multisite_fail2ban_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Enable Fail2Ban service and configuration.
+      nginx_multisite_ufw_enabled:
+        type: bool
+        required: false
+        default: true
+        description: Enable UFW firewall configuration.
+      nginx_multisite_ssh_disable_root:
+        type: bool
+        required: false
+        default: true
+        description: Disable SSH root login.
+      nginx_multisite_ssh_password_auth:
+        type: bool
+        required: false
+        default: false
+        description: Disable SSH password authentication when false.

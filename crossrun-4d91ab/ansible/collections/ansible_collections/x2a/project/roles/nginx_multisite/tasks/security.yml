@@ -1,0 +1,84 @@
+---
+- name: Install security packages
+  ansible.builtin.package:
+    name:
+      - fail2ban
+      - ufw
+      - openssh-server
+    state: present
+
+- name: Deploy Fail2Ban configuration
+  ansible.builtin.template:
+    src: fail2ban.jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    mode: "0644"
+    backup: true
+  notify: Restart fail2ban
+
+- name: Ensure fail2ban service enabled and started
+  ansible.builtin.service:
+    name: fail2ban
+    enabled: true
+    state: started
+
+- name: Set UFW default deny policy
+  ansible.builtin.command: ufw --force default deny
+  when: "'Default: deny' not in lookup('pipe', 'ufw status')"
+  args:
+    warn: false
+
+- name: Allow SSH through UFW
+  ansible.builtin.command: ufw allow ssh
+  when: "'22/tcp' not in lookup('pipe', 'ufw status')"
+  args:
+    warn: false
+
+- name: Allow HTTP through UFW
+  ansible.builtin.command: ufw allow http
+  when: "'80/tcp' not in lookup('pipe', 'ufw status')"
+  args:
+    warn: false
+
+- name: Allow HTTPS through UFW
+  ansible.builtin.command: ufw allow https
+  when: "'443/tcp' not in lookup('pipe', 'ufw status')"
+  args:
+    warn: false
+
+- name: Enable UFW
+  ansible.builtin.command: ufw --force enable
+  when: "'Status: active' not in lookup('pipe', 'ufw status')"
+  args:
+    warn: false
+
+- name: Deploy sysctl security configuration
+  ansible.builtin.template:
+    src: sysctl-security.conf.j2
+    dest: /etc/sysctl.d/99-security.conf
+    mode: "0644"
+    backup: true
+  notify: Reload sysctl
+
+- name: Disable SSH root login
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: ^#?PermitRootLogin
+    line: PermitRootLogin no
+    state: present
+  when: nginx_multisite_ssh_disable_root
+  notify: Restart ssh
+
+- name: Disable SSH password authentication
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: ^#?PasswordAuthentication
+    line: PasswordAuthentication no
+    state: present
+  when: not nginx_multisite_ssh_password_auth
+  notify: Restart ssh
+
+- name: Ensure SSH service enabled and started
+  ansible.builtin.service:
+    name: ssh
+    enabled: true
+    state: started

@@ -1,0 +1,155 @@
+# Unsupported checks (no explicit expected outcome):
+# - UFW firewall status verification (ufw status verbose)
+# - SSH hardening verification (PermitRootLogin, PasswordAuthentication)
+# - Sysctl security settings verification (net.ipv4.ip_forward, kernel.randomize_va_space)
+
+- name: Verify nginx_multisite deployment
+  hosts: all
+  gather_facts: false
+  tasks:
+    # 1. Verify Nginx service is running
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Assert Nginx service is running
+      ansible.builtin.assert:
+        that:
+          - "'nginx' in services"
+          - "services['nginx'].state == 'running'"
+
+    # 2. Verify Nginx is listening on ports 80 and 443
+    - name: Get listening sockets
+      ansible.builtin.command:
+        argv:
+          - ss
+          - -tlnp
+      register: ss_output
+      changed_when: false
+
+    - name: Assert Nginx ports 80 and 443 are listening
+      ansible.builtin.assert:
+        that:
+          - "'nginx' in ss_output.stdout"
+          - "'*:80' in ss_output.stdout or '0.0.0.0:80' in ss_output.stdout or '[::]:80' in ss_output.stdout"
+          - "'*:443' in ss_output.stdout or '0.0.0.0:443' in ss_output.stdout or '[::]:443' in ss_output.stdout"
+
+    # 3. HTTP connectivity checks for each site
+    - name: HTTP HEAD request for each site
+      ansible.builtin.uri:
+        url: "http://{{ item_site['value'] }}/"
+        method: HEAD
+        return_content: false
+        status_code: 200
+      loop:
+        - { value: 'test.cluster.local' }
+        - { value: 'ci.cluster.local' }
+        - { value: 'status.cluster.local' }
+      loop_control:
+        loop_var: item_site
+
+    # 4. HTTPS connectivity checks (self‑signed, ignore verification)
+    - name: HTTPS HEAD request for each site (insecure)
+      ansible.builtin.uri:
+        url: "https://{{ item_site['value'] }}/"
+        method: HEAD
+        return_content: false
+        status_code: 200
+        validate_certs: false
+      loop:
+        - { value: 'test.cluster.local' }
+        - { value: 'ci.cluster.local' }
+        - { value: 'status.cluster.local' }
+      loop_control:
+        loop_var: item_site
+
+    # 5. Verify site index.html files exist
+    - name: Check site document root index.html exists
+      ansible.builtin.stat:
+        path: "/opt/server/{{ item_site['value'] }}/index.html"
+      register: index_stat
+      loop:
+        - { value: 'test' }
+        - { value: 'ci' }
+        - { value: 'status' }
+      loop_control:
+        loop_var: item_site
+
+    - name: Assert index.html files are present
+      ansible.builtin.assert:
+        that:
+          - "index_stat.results[item_idx].stat.exists"
+        fail_msg: "Missing index.html for site {{ item_site['value'] }}"
+      loop:
+        - { value: 'test' }
+        - { value: 'ci' }
+        - { value: 'status' }
+      loop_control:
+        loop_var: item_site
+        index_var: item_idx
+
+    # 6. Verify SSL certificate and key files exist for each site
+    - name: Check SSL certificate file exists
+      ansible.builtin.stat:
+        path: "/etc/ssl/certs/{{ item_site['value'] }}.crt"
+      register: cert_stat
+      loop:
+        - { value: 'test.cluster.local' }
+        - { value: 'ci.cluster.local' }
+        - { value: 'status.cluster.local' }
+      loop_control:
+        loop_var: item_site
+
+    - name: Assert SSL certificate file exists
+      ansible.builtin.assert:
+        that:
+          - "cert_stat.results[item_idx].stat.exists"
+      loop:
+        - { value: 'test.cluster.local' }
+        - { value: 'ci.cluster.local' }
+        - { value: 'status.cluster.local' }
+      loop_control:
+        loop_var: item_site
+        index_var: item_idx
+
+    - name: Check SSL key file exists
+      ansible.builtin.stat:
+        path: "/etc/ssl/private/{{ item_site['value'] }}.key"
+      register: key_stat
+      loop:
+        - { value: 'test.cluster.local' }
+        - { value: 'ci.cluster.local' }
+        - { value: 'status.cluster.local' }
+      loop_control:
+        loop_var: item_site
+
+    - name: Assert SSL key file exists
+      ansible.builtin.assert:
+        that:
+          - "key_stat.results[item_idx].stat.exists"
+      loop:
+        - { value: 'test.cluster.local' }
+        - { value: 'ci.cluster.local' }
+        - { value: 'status.cluster.local' }
+      loop_control:
+        loop_var: item_site
+        index_var: item_idx
+
+    # 7. Verify Fail2Ban service is running
+    - name: Assert Fail2Ban service is running
+      ansible.builtin.assert:
+        that:
+          - "'fail2ban' in services"
+          - "services['fail2ban'].state == 'running'"
+
+    - name: Run fail2ban-client status
+      ansible.builtin.command:
+        argv:
+          - fail2ban-client
+          - status
+      register: f2b_status
+      changed_when: false
+
+    - name: Assert fail2ban-client reports status successfully
+      ansible.builtin.assert:
+        that:
+          - f2b_status.rc == 0
