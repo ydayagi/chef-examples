@@ -1,30 +1,29 @@
 ---
-- name: Deploy site configuration files
-  ansible.builtin.template: # noqa: R114 - item_site from role defaults
-    src: site.conf.j2
-    dest: /etc/nginx/sites-available/{{ item_site['key'] }}
-    mode: "0644"
-    backup: true
+- name: Deploy site configurations and enable sites
   loop: "{{ nginx_sites | dict2items }}"
   loop_control:
     loop_var: item_site
-  notify: Reload nginx
-  vars:
-    server_name: "{{ item_site['key'] }}"
-    document_root: "{{ item_site['value']['document_root'] }}"
-    ssl_enabled: "{{ item_site['value']['ssl_enabled'] }}"
-    cert_file: "{{ nginx_ssl_certificate_path }}/{{ item_site['key'] }}.crt"
-    key_file: "{{ nginx_ssl_private_key_path }}/{{ item_site['key'] }}.key"
+  block:
+    - name: Deploy site configuration for {{ item_site['key'] }} # noqa: L039 - loop variable from trusted data, R114 - dest path from trusted nginx_sites dict
+      ansible.builtin.template:
+        src: site.conf.j2
+        dest: /etc/nginx/sites-available/{{ item_site['key'] }}
+        mode: "0644"
+        backup: true
+      notify: Reload nginx
+      vars:
+        server_name: "{{ item_site['key'] }}"
+        document_root: "{{ item_site['value']['document_root'] }}"
+        ssl_enabled: "{{ item_site['value']['ssl_enabled'] }}"
+        cert_file: "{{ item_site['value']['cert_file'] }}"
+        key_file: "{{ item_site['value']['key_file'] }}"
 
-- name: Enable site by creating symlink
-  ansible.builtin.file: # noqa: R114 - item_site from role defaults
-    src: /etc/nginx/sites-available/{{ item_site['key'] }}
-    dest: /etc/nginx/sites-enabled/{{ item_site['key'] }}
-    state: link
-  loop: "{{ nginx_sites | dict2items }}"
-  loop_control:
-    loop_var: item_site
-  notify: Reload nginx
+    - name: Enable site {{ item_site['key'] }} # noqa: L039 - loop variable from trusted data, R114 - dest path from trusted nginx_sites dict
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/{{ item_site['key'] }}
+        dest: /etc/nginx/sites-enabled/{{ item_site['key'] }}
+        state: link
+      notify: Reload nginx
 
 - name: Remove default nginx site
   ansible.builtin.file:

@@ -1,0 +1,9 @@
+---
+controller_templates:
+  - name: vllm-retest-6b2e41_nginx_multisite
+    organization: MyOrganization
+    project: vllm-retest-6b2e41
+    job_type: run
+    playbook: ansible/run_nginx_multisite.yml
+    inventory: vllm-retest-6b2e41_inventory
+    prevent_instance_group_fallback: false

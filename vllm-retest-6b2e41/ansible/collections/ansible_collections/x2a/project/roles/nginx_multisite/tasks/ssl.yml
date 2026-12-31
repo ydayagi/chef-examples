@@ -11,46 +11,33 @@
     name: ssl-cert
     state: present
 
-- name: Ensure certificate directory exists
-  ansible.builtin.file: # noqa: R114 - nginx_ssl_certificate_path from role defaults
+- name: Create SSL certificate directory
+  ansible.builtin.file: # noqa: R114 - path from role defaults (nginx_ssl_certificate_path)
     path: "{{ nginx_ssl_certificate_path }}"
     state: directory
     owner: root
     group: root
     mode: "0755"
 
-- name: Ensure private key directory exists
-  ansible.builtin.file: # noqa: R114 - nginx_ssl_private_key_path from role defaults
+- name: Create SSL private key directory
+  ansible.builtin.file: # noqa: R114 - path from role defaults (nginx_ssl_private_key_path)
     path: "{{ nginx_ssl_private_key_path }}"
     state: directory
     owner: root
     group: ssl-cert
     mode: "0710"
 
-- name: Generate self-signed SSL certificate for site
-  ansible.builtin.command: # noqa: R114,R101 - paths derived from trusted variables
-    cmd: >-
+- name: Generate SSL certificates for sites
+  ansible.builtin.command: # noqa: R101 - command uses trusted variables from role defaults and sites dict
+    cmd: >
       openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-      -keyout {{ nginx_ssl_private_key_path }}/{{ item_site['key'] }}.key \
-      -out {{ nginx_ssl_certificate_path }}/{{ item_site['key'] }}.crt \
-      -subj "/C=US/ST=Example/L=Example/O=Example Org/OU=IT/CN={{ item_site['key'] }}/emailAddress=admin@example.com"
-    creates: "{{ nginx_ssl_certificate_path }}/{{ item_site['key'] }}.crt"
-  when: item_site['value']['ssl_enabled']
-  changed_when: result_ssl_gen.rc == 0
-  loop: "{{ nginx_sites | dict2items }}"
-  loop_control:
-    loop_var: item_site
-  register: result_ssl_gen
-  notify: Reload nginx
-
-- name: Set permissions on generated private key
-  ansible.builtin.file: # noqa: R114 - private key path from role defaults
-    path: "{{ nginx_ssl_private_key_path }}/{{ item_site['key'] }}.key"
-    owner: root
-    group: ssl-cert
-    mode: "0640"
-    state: file
-  when: item_site['value']['ssl_enabled']
+      -keyout {{ item_site['value']['key_file'] }} \
+      -out {{ item_site['value']['cert_file'] }} \
+      -subj "/C=US/ST=Example/L=Example/O=Example Org/OU=IT/CN={{ item_site['key'] }}/emailAddress=admin@example.com" &&
+      chmod 640 {{ item_site['value']['key_file'] }} &&
+      chown root:ssl-cert {{ item_site['value']['key_file'] }}
+    creates: "{{ item_site['value']['cert_file'] }}"
+  when: item_site['value']['ssl_enabled'] | bool
   loop: "{{ nginx_sites | dict2items }}"
   loop_control:
     loop_var: item_site

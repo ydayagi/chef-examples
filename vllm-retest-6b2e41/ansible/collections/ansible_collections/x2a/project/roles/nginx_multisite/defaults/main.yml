@@ -1,16 +1,22 @@
 ---
+nginx_ssl_certificate_path: /etc/ssl/certs
+nginx_ssl_private_key_path: /etc/ssl/private
 nginx_sites:
   test.cluster.local:
     document_root: /opt/server/test
     ssl_enabled: true
+    cert_file: "{{ nginx_ssl_certificate_path }}/test.cluster.local.crt"
+    key_file: "{{ nginx_ssl_private_key_path }}/test.cluster.local.key"
   ci.cluster.local:
     document_root: /opt/server/ci
     ssl_enabled: true
+    cert_file: "{{ nginx_ssl_certificate_path }}/ci.cluster.local.crt"
+    key_file: "{{ nginx_ssl_private_key_path }}/ci.cluster.local.key"
   status.cluster.local:
     document_root: /opt/server/status
     ssl_enabled: true
-nginx_ssl_certificate_path: /etc/ssl/certs
-nginx_ssl_private_key_path: /etc/ssl/private
+    cert_file: "{{ nginx_ssl_certificate_path }}/status.cluster.local.crt"
+    key_file: "{{ nginx_ssl_private_key_path }}/status.cluster.local.key"
 security_fail2ban_enabled: true
 security_ufw_enabled: true
 security_ssh_disable_root: true

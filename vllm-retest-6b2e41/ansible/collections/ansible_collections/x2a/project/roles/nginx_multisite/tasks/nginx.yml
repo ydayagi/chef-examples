@@ -26,7 +26,6 @@
     enabled: true
     state: started
 
-# Ensure www-data user and group exist for site file ownership
 - name: Ensure www-data group exists
   ansible.builtin.group:
     name: www-data
@@ -36,25 +35,25 @@
   ansible.builtin.user:
     name: www-data
     group: www-data
-    system: true
     create_home: false
     state: present
 
 - name: Create site document root directories
   ansible.builtin.file:
-    path: "{{ item_site['value']['document_root'] }}" # noqa: R114 - path from role-defined nginx_sites dict, not user input
+    path: "{{ item_site['value']['document_root'] }}" # noqa: R114 - trusted path from role-defined sites dict
     state: directory
     owner: www-data
     group: www-data
     mode: "0755"
+    recurse: true
   loop: "{{ nginx_sites | dict2items }}"
   loop_control:
     loop_var: item_site
 
-- name: Deploy placeholder index.html for each site
-  ansible.builtin.copy:
-    dest: "{{ item_site['value']['document_root'] }}/index.html" # noqa: R114 - path from role-defined nginx_sites dict, not user input
-    content: <html><body>Welcome to {{ item_site['key'] }}</body></html>
+- name: Deploy site index.html placeholder
+  ansible.builtin.copy: # noqa: R114 - paths from trusted nginx_sites dict
+    src: "{{ item_site['key'].split('.')[0] }}/index.html"
+    dest: "{{ item_site['value']['document_root'] }}/index.html"
     owner: www-data
     group: www-data
     mode: "0644"
